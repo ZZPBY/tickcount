@@ -15,13 +15,13 @@
   far the user may then drag it down, which stays at 2x1 so the small sizes are
   still reachable.
 
-  30 minutes is the floor Android allows for updatePeriodMillis. It is only needed
-  to re-derive the whole-day count at each midnight; the seconds are ticked by the
-  Chronometer itself, without waking the app.
+  30 minutes is the floor Android allows for updatePeriodMillis. It is the backstop that
+  re-derives the whole-day count if a boundary alarm is ever missed; the seconds are ticked
+  by the Chronometer itself, without waking the app.
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:configure="io.github.zzpby.tickcount.ui.widget.CountdownWidgetConfigActivity"
-    android:initialLayout="@layout/widget_countdown"
+    android:initialLayout="@layout/widget_countdown_v2"
     android:minWidth="250dp"
     android:minHeight="110dp"
     android:minResizeWidth="110dp"

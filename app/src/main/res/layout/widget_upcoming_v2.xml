@@ -2,6 +2,12 @@
 <!--
   The list widget's one layout: a heading and four fixed rows.
 
+  The file name carries _v2 even though this layout itself did not change: the single
+  widget gained new views, which moved the numeric ids of every id whose name sorts
+  after theirs — these rows included. A launcher holding the previous hierarchy would
+  drop the actions that name the moved ids, so the whole family moves to a new layout
+  id and every launcher inflates it afresh.
+
   RemoteViews has no recycling and no measuring, so the choice is fixed rows or no rows at
   all. A row a widget is too short for is hidden rather than squashed — see
   `upcomingRowsFor`, which works out how many fit — and the ids are addressed one by one

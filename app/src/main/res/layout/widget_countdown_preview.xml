@@ -50,13 +50,35 @@
         android:textSize="24sp"
         android:textStyle="bold" />
 
-    <TextView
+    <!--
+      The bottom band of the live widget, switch included, without adding an id just
+      for the preview: a FrameLayout lets the date reserve the switch's width with
+      padding, so the two never overlap.
+    -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="10"
-        android:gravity="center"
-        android:maxLines="1"
-        android:text="@string/widget_preview_date"
-        android:textColor="@color/widget_text_secondary"
-        android:textSize="11sp" />
+        android:layout_weight="10">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingStart="0dp"
+            android:paddingEnd="22dp"
+            android:text="@string/widget_preview_date"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="11sp" />
+
+        <TextView
+            android:layout_width="22dp"
+            android:layout_height="match_parent"
+            android:layout_gravity="end"
+            android:gravity="center"
+            android:text="@string/widget_switch_symbol"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="12sp" />
+    </FrameLayout>
 </LinearLayout>

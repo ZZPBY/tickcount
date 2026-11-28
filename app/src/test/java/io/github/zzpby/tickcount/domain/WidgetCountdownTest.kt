@@ -173,6 +173,93 @@ class WidgetCountdownTest {
         assertEquals(-1L, result.days)
     }
 
+    // --------------------------------------------------------------- boundary
+    //
+    // The alarm that redraws the widget is armed for the next instant something on it
+    // changes. Midnight is not always that instant: a countdown that names a time changes
+    // when its own moment arrives, and one that has just passed changes again a day later.
+
+    @Test
+    fun `a far-off countdown is redrawn at the next midnight`() {
+        val boundary = widgetBoundaryFor(
+            LocalDate.of(2026, 12, 30),
+            at(2026, 11, 28, 18, 0, 0),
+        )
+
+        assertEquals(at(2026, 11, 29).toInstant(), boundary)
+    }
+
+    @Test
+    fun `a countdown whose moment is near is redrawn at that moment`() {
+        val boundary = widgetBoundaryFor(
+            target,
+            at(2026, 10, 1, 8, 0, 0),
+            time = LocalTime.of(9, 30),
+        )
+
+        assertEquals(at(2026, 10, 1, 9, 30, 0).toInstant(), boundary)
+    }
+
+    @Test
+    fun `a moment that has just gone by waits for midnight to turn the day over`() {
+        val boundary = widgetBoundaryFor(
+            target,
+            at(2026, 10, 1, 10, 0, 0),
+            time = LocalTime.of(9, 30),
+        )
+
+        // Midnight comes before the day-after-the-moment switch, so that is the one.
+        assertEquals(at(2026, 10, 2).toInstant(), boundary)
+    }
+
+    @Test
+    fun `a countdown just past is redrawn a day after its moment`() {
+        // Fifteen hours past: it still counts up from the moment, and at 09:30 (twenty-four
+        // hours on) it starts counting from the new midnight instead. Midnight is later.
+        val boundary = widgetBoundaryFor(
+            target,
+            at(2026, 10, 2, 0, 30, 0),
+            time = LocalTime.of(9, 30),
+        )
+
+        assertEquals(at(2026, 10, 2, 9, 30, 0).toInstant(), boundary)
+    }
+
+    @Test
+    fun `a countdown that passed long ago is redrawn at the next midnight`() {
+        val boundary = widgetBoundaryFor(
+            LocalDate.of(2026, 9, 25),
+            at(2026, 10, 13, 18, 0, 0),
+        )
+
+        assertEquals(at(2026, 10, 14).toInstant(), boundary)
+    }
+
+    @Test
+    fun `the boundary is always in the future and under two days away`() {
+        (0L until 40L).forEach { offset ->
+            listOf(
+                widgetBoundaryFor(target, at(2026, 9, 25, 12, 0, 0).plusDays(offset)),
+                widgetBoundaryFor(
+                    target,
+                    at(2026, 9, 25, 12, 0, 0).plusDays(offset),
+                    time = LocalTime.of(9, 30),
+                ),
+                widgetBoundaryFor(
+                    LocalDate.of(2026, 9, 20),
+                    at(2026, 9, 25, 12, 0, 0).plusDays(offset),
+                ),
+            ).forEach { boundary ->
+                val moment = at(2026, 9, 25, 12, 0, 0).plusDays(offset).toInstant()
+                assertTrue("boundary before now at $moment", boundary.isAfter(moment))
+                assertTrue(
+                    "boundary more than two days out at $moment",
+                    boundary.isBefore(moment.plusSeconds(2L * 86_400L)),
+                )
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ rebuild
 
     @Test

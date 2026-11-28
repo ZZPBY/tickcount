@@ -2,6 +2,7 @@ package io.github.zzpby.tickcount.domain
 
 import io.github.zzpby.tickcount.data.CountdownEvent
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZonedDateTime
@@ -149,6 +150,58 @@ fun breakdownOf(parts: TimeParts): List<UnitCount> = listOfNotNull(
     parts.months.takeIf { it > 0 }?.let { UnitCount(CountdownUnit.MONTH, it) },
     parts.days.takeIf { it > 0 }?.let { UnitCount(CountdownUnit.DAY, it) },
 )
+
+/**
+ * The next instant at which a widget showing this countdown has to be redrawn.
+ *
+ * Three things change what the widget says, and each of them only at a known instant:
+ *
+ * - the whole-day count and the day word turn over at **midnight**;
+ * - a countdown that names a time switches from counting down to counting up at **its own
+ *   moment**, if that moment is still ahead;
+ * - one that has just gone by counts up from that moment for a day, then starts counting
+ *   from the newly reached midnight — twenty-four hours after it passed.
+ *
+ * A `Chronometer` cannot stop at zero. If the widget is not redrawn when its boundary
+ * passes, it goes on ticking past it and shows a negative time (or time since yesterday's
+ * midnight, once a day has gone by). This is what the alarm is armed for, so the answer has
+ * to be the *earliest* of the three, not midnight alone: the widget's own moment can fall
+ * before the next midnight, and a countdown that passed an hour ago owes a redraw a day
+ * after it passed, not at midnight.
+ *
+ * The comparison against twenty-four hours matches [widgetCountdownFor] exactly — both use
+ * `Duration.toHours()`, so the boundary chosen here is the instant that function would
+ * change its mind.
+ */
+fun widgetBoundaryFor(
+    date: LocalDate,
+    now: ZonedDateTime,
+    time: LocalTime? = null,
+): Instant {
+    val target = date.atTime(time ?: LocalTime.MIDNIGHT).atZone(now.zone)
+    val nextMidnight = now.toLocalDate()
+        .plusDays(1)
+        .atStartOfDay(now.zone)
+        .toInstant()
+
+    val remaining = Duration.between(now, target)
+    return when {
+        // Just behind (or exactly on it): the clock counts up from that moment, and gives
+        // way to the newly reached midnight a day later.
+        remaining.isZero || remaining.isNegative ->
+            if (Duration.between(target, now).toHours() < 24L) {
+                minOf(nextMidnight, target.toInstant().plusSeconds(SECONDS_PER_DAY))
+            } else {
+                nextMidnight
+            }
+
+        // Still ahead, and close enough to be counted to directly.
+        remaining.toHours() < 24L -> minOf(nextMidnight, target.toInstant())
+
+        // Far ahead: only the midnight turnover matters.
+        else -> nextMidnight
+    }
+}
 
 /**
  * Splits the interval between [now] and the countdown's moment — [date] at [time], or

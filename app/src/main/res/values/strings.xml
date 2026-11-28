@@ -323,7 +323,7 @@
       Home-screen widget. The name shown in the widget picker comes from app_name
       through the manifest, so it is not repeated here.
     -->
-    <string name="widget_description">The countdown to your chosen day, ticking live on the home screen.</string>
+    <string name="widget_description">The countdown you chose — or the next one — ticking live on the home screen.</string>
     <string name="widget_name_single">TickCount · Single countdown</string>
     <string name="widget_name_list">TickCount · Countdown list</string>
     <string name="widget_upcoming_description">What is coming next, one countdown a row.</string>
@@ -331,6 +331,10 @@
     <string name="widget_upcoming_empty">Nothing coming up</string>
     <string name="widget_config_title">Choose a countdown</string>
     <string name="widget_config_empty">No countdowns yet. Add one in TickCount first.</string>
+    <string name="widget_config_auto">The next one</string>
+    <string name="widget_config_auto_note">Follows the list by itself; moves on when this one has passed</string>
+    <string name="widget_switch_symbol" translatable="false">⇄</string>
+    <string name="widget_switch_description">Show the next countdown</string>
     <plurals name="widget_days_left">
         <item quantity="one">%1$d day left</item>
         <item quantity="other">%1$d days left</item>

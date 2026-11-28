@@ -8,7 +8,7 @@
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_upcoming_description"
-    android:initialLayout="@layout/widget_upcoming"
+    android:initialLayout="@layout/widget_upcoming_v2"
     android:minWidth="250dp"
     android:minHeight="110dp"
     android:minResizeWidth="110dp"

@@ -34,9 +34,9 @@
 
         <!--
           The two home-screen widgets. No permission is involved in either: the launcher
-          talks to these receivers through AppWidgetManager, and the midnight refresh uses
-          AlarmManager.setAndAllowWhileIdle — the inexact variant, which needs no alarm
-          permission.
+          talks to these receivers through AppWidgetManager, and the single widget arms its
+          own redraw with AlarmManager.setAndAllowWhileIdle — the inexact variant, which
+          needs no alarm permission.
 
           Each carries its own name, because a picker offering two entries both called
           TickCount would be asking the user to guess.
@@ -70,18 +70,25 @@
           An update replaces this app underneath the widgets the launcher is already
           holding, and a launcher that reuses the view hierarchy it has drops every action
           naming a view that hierarchy lacks. Drawing them once on the way back up — and
-          re-arming the midnight alarm with them — is the one moment the app gets to do
+          re-arming the boundary alarm with them — is the one moment the app gets to do
           that without the user opening it.
+
+          TIME_SET and TIMEZONE_CHANGED are here for the same reason: a clock or zone
+          change moves the midnight the widget counts to without the app running, and the
+          draw re-bases the live clock and re-arms the alarm for the new local midnight.
         -->
         <receiver
             android:name=".ui.widget.WidgetUpdateReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
 
-        <!-- Started by the launcher, so this one does have to be exported. -->        <activity
+        <!-- Started by the launcher, so this one does have to be exported. -->
+        <activity
             android:name=".ui.widget.CountdownWidgetConfigActivity"
             android:excludeFromRecents="true"
             android:exported="true"

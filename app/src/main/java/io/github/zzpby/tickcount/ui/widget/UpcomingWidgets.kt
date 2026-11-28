@@ -106,7 +106,7 @@ object UpcomingWidgets {
         val today = LocalDate.now()
         val next = upcomingCountdowns(EventStore(context).load(), today, UPCOMING_WIDGET_ROWS)
 
-        val views = RemoteViews(context.packageName, R.layout.widget_upcoming)
+        val views = RemoteViews(context.packageName, R.layout.widget_upcoming_v2)
         val settings = SettingsStore(context).load()
         views.applyPalette(
             palette = widgetPalette(context, settings.widgetPanel),

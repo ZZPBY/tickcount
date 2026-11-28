@@ -8,6 +8,11 @@
   silently — permanently, until the widget is deleted and added again. A constant
   root means a resize is an ordinary visibility change like any other.
 
+  This file is named _v2 because it gained the switch button. Adding views moves the
+  numeric ids of everything whose name sorts after them, and a launcher holding the
+  previous hierarchy would drop the actions that name the moved ones. A new layout
+  file name is a new layout id, which is what makes a launcher inflate this one.
+
   The two containers are the two arrangements. `widget_column` starts visible
   because it is the one that carries the most information; a narrow widget hides
   its outer rows rather than switching files (see CountdownWidgets.arrange).
@@ -24,7 +29,7 @@
     android:background="@drawable/widget_background"
     android:padding="8dp">
 
-    <!-- The one-line arrangement: name, countdown, clock. -->
+    <!-- The one-line arrangement: name, countdown, clock, and the switch. -->
     <LinearLayout
         android:id="@+id/widget_row"
         android:layout_width="match_parent"
@@ -75,9 +80,25 @@
             android:maxLines="1"
             android:textColor="@color/widget_text_primary"
             android:textStyle="bold" />
+
+        <!--
+          The smallest touch target the job needs: a bare glyph, in the secondary ink,
+          whose content description is what a screen reader says. It is set apart from
+          the clock by sharing the row's height rather than by a background, so it works
+          on both panels without a second drawable.
+        -->
+        <TextView
+            android:id="@+id/row_switch"
+            android:layout_width="30dp"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/widget_switch_description"
+            android:gravity="center"
+            android:text="@string/widget_switch_symbol"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="15sp" />
     </LinearLayout>
 
-    <!-- The stacked arrangement: name, countdown, clock, target date. -->
+    <!-- The stacked arrangement: name, countdown, clock, then the target date and switch. -->
     <LinearLayout
         android:id="@+id/widget_column"
         android:layout_width="match_parent"
@@ -129,18 +150,43 @@
             android:textColor="@color/widget_text_primary"
             android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/col_date"
+        <!--
+          The date line and the switch share the bottom band. The switch keeps its own
+          fixed width at the end; the date fills what is left. A RelativeLayout rather
+          than a weighted LinearLayout because a weight inside a weighted row is one
+          layout pass too many for lint, and this band has nothing to gain from it.
+        -->
+        <RelativeLayout
+            android:id="@+id/col_footer"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="10"
-            android:autoSizeMaxTextSize="16sp"
-            android:autoSizeMinTextSize="8sp"
-            android:autoSizeStepGranularity="1sp"
-            android:autoSizeTextType="uniform"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:textColor="@color/widget_text_secondary" />
+            android:layout_weight="10">
+
+            <TextView
+                android:id="@+id/col_date"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_alignParentStart="true"
+                android:layout_toStartOf="@id/col_switch"
+                android:autoSizeMaxTextSize="16sp"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textColor="@color/widget_text_secondary" />
+
+            <TextView
+                android:id="@+id/col_switch"
+                android:layout_width="30dp"
+                android:layout_height="match_parent"
+                android:layout_alignParentEnd="true"
+                android:contentDescription="@string/widget_switch_description"
+                android:gravity="center"
+                android:text="@string/widget_switch_symbol"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="15sp" />
+        </RelativeLayout>
     </LinearLayout>
 </FrameLayout>

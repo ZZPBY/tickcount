@@ -10,7 +10,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:configure="io.github.zzpby.tickcount.ui.widget.CountdownWidgetConfigActivity"
     android:description="@string/widget_description"
-    android:initialLayout="@layout/widget_countdown"
+    android:initialLayout="@layout/widget_countdown_v2"
     android:minWidth="250dp"
     android:minHeight="110dp"
     android:minResizeWidth="110dp"

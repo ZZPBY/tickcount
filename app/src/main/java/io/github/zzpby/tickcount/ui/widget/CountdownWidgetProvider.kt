@@ -9,9 +9,9 @@ import android.os.Bundle
 /**
  * The home-screen widget's entry point.
  *
- * Everything it can be asked to do — an update, a resize, a deletion, the midnight
- * tick it schedules for itself — ends in the same place, so this stays a thin
- * translation of framework callbacks over [CountdownWidgets].
+ * Everything it can be asked to do — an update, a resize, a deletion, the boundary tick it
+ * schedules for itself, the switch button's tap — ends in the same place, so this stays a
+ * thin translation of framework callbacks over [CountdownWidgets].
  */
 class CountdownWidgetProvider : AppWidgetProvider() {
 
@@ -37,16 +37,30 @@ class CountdownWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        // Otherwise the mapping from widget id to chosen date grows for ever.
+        // Otherwise the mapping from widget id to chosen date grows for ever — and so
+        // would the alarm it had armed for itself.
         appWidgetIds.forEach { CountdownWidgets.forget(context, it) }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (CountdownWidgets.isTick(intent)) {
-            // Both kinds, because the alarm is armed once for the app rather than once per
-            // widget, and the list widget's day counts go stale at the same midnight.
-            refreshAllWidgets(context)
+        when {
+            CountdownWidgets.isTick(intent) -> {
+                // Both kinds, because one tick refreshes every placed instance: the list
+                // widget's day counts go stale at the same midnight, and the single widget
+                // re-arms its own next boundary as part of its draw.
+                CountdownWidgets.refreshAfterTick(context)
+            }
+
+            CountdownWidgets.isSwitch(intent) -> {
+                val appWidgetId = intent.getIntExtra(
+                    AppWidgetManager.EXTRA_APPWIDGET_ID,
+                    AppWidgetManager.INVALID_APPWIDGET_ID,
+                )
+                if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                    CountdownWidgets.switchToNext(context, appWidgetId)
+                }
+            }
         }
     }
 }

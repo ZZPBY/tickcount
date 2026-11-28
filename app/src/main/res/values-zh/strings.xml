@@ -284,7 +284,7 @@
     <string name="about_version">版本 %1$s</string>
 
     <!-- 桌面小组件。选择器里的名字取自 app_name，不在这里重复。 -->
-    <string name="widget_description">把你选的那一天显示在桌面，时分秒实时跳动。</string>
+    <string name="widget_description">把你选的那一天（或最近的一条）显示在桌面，时分秒实时跳动。</string>
     <string name="widget_name_single">倒数日 · 单个</string>
     <string name="widget_name_list">倒数日 · 清单</string>
     <string name="widget_upcoming_description">接下来要数的几天，一行一个。</string>
@@ -292,6 +292,9 @@
     <string name="widget_upcoming_empty">还没有要数的日子</string>
     <string name="widget_config_title">选择倒数日</string>
     <string name="widget_config_empty">还没有倒数日，请先在应用里添加一个。</string>
+    <string name="widget_config_auto">最近的一条</string>
+    <string name="widget_config_auto_note">跟着列表自动走；这条过完就去下一条</string>
+    <string name="widget_switch_description">显示下一条倒数日</string>
     <!-- 中文没有单复数变化，一个 other 就够 -->
     <plurals name="widget_days_left">
         <item quantity="other">还有 %1$d 天</item>

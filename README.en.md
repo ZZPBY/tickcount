@@ -39,8 +39,9 @@ see how long is left — or how long it has been.
 - **Long-press a card** — pin, edit or delete it, with a confirmation before a delete.
 - **Adding several at once** — give a gap and a count, and a run of countdowns is added
   together.
-- **Home-screen widgets** — a single countdown ticking to the second, or a list of what is
-  coming; both fit their size, with a light, dark or system panel.
+- **Home-screen widgets** — a single countdown ticking to the second (following the next one
+  by itself, or switched by hand), or a list of what is coming; both fit their size, with a
+  light, dark or system panel.
 - **Notifications** — the reminder time and the lead apply to all-day countdowns only, and any
   single countdown can set a lead of its own; a test notification is one tap away.
 - **Lunar dates** — pick a day on the lunar calendar (1900–2100, leap months included).
@@ -96,14 +97,17 @@ whole day even if it is actually 23 or 25 hours long.
 
 Long-press an empty spot on the home screen → Widgets: there are two to choose from.
 
-**TickCount · Single countdown** — pick a countdown as well; the picker shows the date and,
-where it has one, the time, so two countdowns with the same name can be told apart before the
-widget is placed. It starts at 4×2 and rearranges itself as you drag: made short and wide, it
-becomes one row of name, days and clock; made larger, it adds the target date and splits the
-days into “1 year 1 month 4 days”. Tapping it opens that countdown. A countdown that names a
-time is counted to that time here too, and says so — on the date line, or after the days in
-the layouts that have no date line — so the widget and the countdown screen agree. The
-seconds are driven by the system itself, without waking the app.
+**TickCount · Single countdown** — pick a countdown as well, or choose “The next one”: the
+widget then shows whichever countdown is nearest ahead and moves on by itself once that day
+has passed. The picker shows the date and, where it has one, the time, so two countdowns
+with the same name can be told apart before the widget is placed. It starts at 4×2 and
+rearranges itself as you drag: made short and wide, it becomes one row of name, days and
+clock; made larger, it adds the target date and splits the days into “1 year 1 month 4
+days”. The ⇄ in the corner switches to the next countdown by hand; tapping anywhere else
+opens the one on screen. A countdown that names a time is counted to that time here too,
+and says so — on the date line, or after the days in the layouts that have no date line —
+so the widget and the countdown screen agree. The seconds are driven by the system itself,
+without waking the app.
 
 **TickCount · Countdown list** — nothing to pick: it lists what is coming next on its own,
 nearest first, one per row, and tapping a row opens that countdown. A countdown that names
@@ -115,7 +119,9 @@ Both take their panel from **Home-screen widgets** under Settings: light, dark, 
 the system is using. The list can also be given a smaller or larger text size; the single
 widget keeps its own, because it already fills its cell with the largest text that fits.
 
-An update redraws both of them by itself, so there is no need to remove and re-add them.
+Both redraw themselves at the turn of the day, when a countdown's moment arrives, after a
+reboot, and after the clock or the time zone is changed, so there is no need to remove and
+re-add them.
 
 **Neither asks for a permission.**
 
@@ -177,7 +183,8 @@ app/src/main/java/io/github/zzpby/tickcount/
 │   ├── Readme.kt                pulling the introduction's sections out of the README
 │   ├── Ics.kt                   the .ics export: the countdowns as a calendar file
 │   ├── Lunar.kt                 the lunar table, and both directions of the conversion
-│   └── WidgetCountdown.kt       the widget's day split, shape rules and list picking
+│   ├── WidgetCountdown.kt       the widget's day split, shape rules and list picking
+│   └── WidgetSelection.kt       what one widget shows: automatic follow and switch order
 └── ui/
     ├── MainViewModel.kt         the state, and the process's only clock
     ├── TickCountApp.kt          the root: switching between the three screens, back, dialogs
