@@ -8,11 +8,11 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 /**
- * Which countdown a single widget draws, and the order its switch button walks.
+ * Which countdown a single widget draws, and the order its picker lists them.
  *
  * The two questions are the same list in the same order: an automatic widget draws the
- * first entry, and pressing the switch hands out the next one. Pinning both here keeps
- * them from drifting apart.
+ * first entry, and a manual widget's picker offers them in that order. Pinning both here
+ * keeps them from drifting apart.
  */
 class WidgetSelectionTest {
 
@@ -159,33 +159,5 @@ class WidgetSelectionTest {
             listOf("all day", "morning", "afternoon"),
             widgetSwitchOrder(events, today).map { it.title },
         )
-    }
-
-    @Test
-    fun `the switch wraps from the last back to the first`() {
-        val order = listOf(
-            event(today.plusDays(1), "first"),
-            event(today.plusDays(2), "second"),
-            event(today.plusDays(3), "third"),
-        )
-
-        assertEquals("second", nextWidgetEvent(order, order[0].id)?.title)
-        assertEquals("first", nextWidgetEvent(order, order[2].id)?.title)
-    }
-
-    @Test
-    fun `an unknown current countdown starts the walk at the top`() {
-        val order = listOf(
-            event(today.plusDays(1), "first"),
-            event(today.plusDays(2), "second"),
-        )
-
-        assertEquals("first", nextWidgetEvent(order, null)?.title)
-        assertEquals("first", nextWidgetEvent(order, "gone")?.title)
-    }
-
-    @Test
-    fun `there is nothing to switch through when nothing was saved`() {
-        assertNull(nextWidgetEvent(emptyList(), null))
     }
 }

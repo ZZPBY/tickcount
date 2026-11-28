@@ -242,7 +242,7 @@
     <string name="appearance_panel">Panels</string>
     <string name="appearance_card">Cards</string>
     <!-- The home-screen widgets' own appearance, separate from the theme above. -->
-    <string name="widget_settings_intro">These apply to the two home-screen widgets; the app keeps its own theme.</string>
+    <string name="widget_settings_intro">These apply to the home-screen widgets; the app keeps its own theme.</string>
     <string name="appearance_widget_panel">Panel</string>
     <string name="appearance_widget_light">Light</string>
     <string name="appearance_widget_dark">Dark</string>
@@ -251,7 +251,9 @@
     <string name="appearance_widget_text_small">Small</string>
     <string name="appearance_widget_text_standard">Standard</string>
     <string name="appearance_widget_text_large">Large</string>
-    <string name="appearance_widget_note">The single widget fills its cell with the largest text that fits; the size above applies to the list.</string>
+    <string name="appearance_widget_note">The single widgets fill their cell with the largest text that fits; the size above applies to the list.</string>
+    <string name="appearance_widget_manual_switch">Manual switching</string>
+    <string name="appearance_widget_manual_switch_note">Shows the ⇄ on manual widgets. Turned off, the corner disappears and tapping the widget only opens the countdown it shows.</string>
     <string name="home_empty">Nothing to count down to yet.\nTap + in the top right to add one.</string>
     <string name="home_no_matches">Nothing matches “%1$s”.</string>
     <string name="home_nothing_filtered">Nothing matches this filter.</string>
@@ -323,18 +325,20 @@
       Home-screen widget. The name shown in the widget picker comes from app_name
       through the manifest, so it is not repeated here.
     -->
-    <string name="widget_description">The countdown you chose — or the next one — ticking live on the home screen.</string>
-    <string name="widget_name_single">TickCount · Single countdown</string>
+    <string name="widget_description">Pick a countdown to show; the ⇄ in the corner switches it.</string>
+    <string name="widget_auto_description">Follows the nearest countdown and moves on by itself.</string>
+    <string name="widget_name_single_manual">TickCount · Single countdown (manual)</string>
+    <string name="widget_name_single_auto">TickCount · Single countdown (automatic)</string>
     <string name="widget_name_list">TickCount · Countdown list</string>
     <string name="widget_upcoming_description">What is coming next, one countdown a row.</string>
     <string name="widget_upcoming_header">Coming up</string>
     <string name="widget_upcoming_empty">Nothing coming up</string>
     <string name="widget_config_title">Choose a countdown</string>
     <string name="widget_config_empty">No countdowns yet. Add one in TickCount first.</string>
-    <string name="widget_config_auto">The next one</string>
-    <string name="widget_config_auto_note">Follows the list by itself; moves on when this one has passed</string>
+    <string name="widget_picker_title">Switch countdown</string>
+    <string name="widget_picker_current">Current</string>
     <string name="widget_switch_symbol" translatable="false">⇄</string>
-    <string name="widget_switch_description">Show the next countdown</string>
+    <string name="widget_switch_description">Switch countdown</string>
     <plurals name="widget_days_left">
         <item quantity="one">%1$d day left</item>
         <item quantity="other">%1$d days left</item>

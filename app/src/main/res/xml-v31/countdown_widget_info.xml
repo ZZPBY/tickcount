@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Android 12+ extras. Kept apart from the base file so the app still lints clean
-  at minSdk 27: these attributes do not exist before API 31.
+  Android 12+ extras for the **manual** single widget. Kept apart from the base file so the
+  app still lints clean at minSdk 27: these attributes do not exist before API 31.
 
   targetCellWidth/Height is the modern way to ask for a starting size and the size
   here matches minWidth/minHeight in the base file on purpose — a launcher that

@@ -327,6 +327,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         refreshAllWidgets(getApplication())
     }
 
+    /**
+     * Whether a manual single widget shows its corner switch.
+     *
+     * Only the manual kind has one, so this changes nothing on the automatic widget or on
+     * the list. Redrawn at once like the panel, because the setting is about the widgets.
+     */
+    fun chooseWidgetManualSwitch(on: Boolean) {
+        updateSettings(_settings.value.copy(widgetManualSwitch = on))
+        refreshAllWidgets(getApplication())
+    }
+
     /** The first-run card has been read; it is not shown again on this install. */
     fun dismissGuide() {
         settingsStore.markGuideSeen()

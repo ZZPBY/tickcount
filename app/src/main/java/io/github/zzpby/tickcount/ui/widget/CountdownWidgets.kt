@@ -12,8 +12,6 @@ import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.edit
-import io.github.zzpby.tickcount.EXTRA_OPEN_EVENT
-import io.github.zzpby.tickcount.MainActivity
 import io.github.zzpby.tickcount.R
 import io.github.zzpby.tickcount.data.CountdownEvent
 import io.github.zzpby.tickcount.data.EventStore
@@ -24,13 +22,11 @@ import io.github.zzpby.tickcount.domain.WidgetCountdown
 import io.github.zzpby.tickcount.domain.WidgetShape
 import io.github.zzpby.tickcount.domain.breakdownOf
 import io.github.zzpby.tickcount.domain.countdownTo
-import io.github.zzpby.tickcount.domain.nextWidgetEvent
 import io.github.zzpby.tickcount.domain.storedWidgetEventId
 import io.github.zzpby.tickcount.domain.widgetBoundaryFor
 import io.github.zzpby.tickcount.domain.widgetCountdownFor
 import io.github.zzpby.tickcount.domain.widgetDisplayEvent
 import io.github.zzpby.tickcount.domain.widgetShapeFor
-import io.github.zzpby.tickcount.domain.widgetSwitchOrder
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -38,7 +34,6 @@ import java.util.concurrent.ConcurrentHashMap
 
 private const val PREFS = "tickcount_widgets"
 private const val KEY_ACTION_TICK = "io.github.zzpby.tickcount.WIDGET_TICK"
-private const val KEY_ACTION_SWITCH = "io.github.zzpby.tickcount.WIDGET_SWITCH"
 private const val TAG = "TickCountWidget"
 
 /** Both arrangements own a clock, and every update re-bases both. */
@@ -62,8 +57,23 @@ private val SECONDARY_TEXTS = intArrayOf(
 )
 
 /**
- * The home-screen widget's plumbing, kept out of [CountdownWidgetProvider] so the
- * receiver stays a thin translation of framework callbacks.
+ * The two ways a single home-screen widget can decide what it counts down to.
+ *
+ * The choice is the provider, not a stored value: the widget picker offers two entries, and
+ * an instance never changes from one kind to the other. That keeps the automatic one free of
+ * a switch, a binding and a picker, and lets the manual one keep all three.
+ */
+enum class SingleWidgetKind {
+    /** Shows the nearest countdown still ahead, moving on by itself; nothing to pick. */
+    AUTO,
+
+    /** Shows an explicitly chosen countdown, with a corner switch to the picker. */
+    MANUAL,
+}
+
+/**
+ * The home-screen widget's plumbing, kept out of the providers so a receiver stays a thin
+ * translation of framework callbacks.
  *
  * The display is split in two on purpose. A widget cannot be redrawn every second
  * — Android allows one periodic update per half hour — so the whole-day count is
@@ -85,12 +95,12 @@ object CountdownWidgets {
     // ------------------------------------------------------------- placement
 
     /**
-     * The countdown a given widget instance was configured to show.
+     * The countdown a manual widget instance was configured to show.
      *
      * Stored as the countdown's id rather than its date, so that editing a
      * countdown's date — or putting a second one on the same day — leaves the widget
-     * pointing at the same countdown. The same slot holds [io.github.zzpby.tickcount.domain.AUTO_WIDGET_BINDING]
-     * for a widget that follows the next countdown by itself.
+     * pointing at the same countdown. The automatic kind has no binding at all: its
+     * countdown is "whatever is next", which is not a value worth storing.
      *
      * Read out of the preference map rather than with `getString`, because this key held
      * a long (the date) before it held a string (the id). `getString` throws on the older
@@ -124,37 +134,33 @@ object CountdownWidgets {
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    // -------------------------------------------------------------- switching
-
-    /**
-     * Hands a widget the next countdown in the order the picker shows them.
-     *
-     * A widget that was following the list automatically becomes bound to the one it lands
-     * on: the user has just made a choice, and the next midnight should not undo it. With
-     * nothing saved there is nothing to switch to, and the widget is simply redrawn.
-     */
-    fun switchToNext(context: Context, appWidgetId: Int) {
-        val today = LocalDate.now()
-        val events = EventStore(context).load()
-        val order = widgetSwitchOrder(events, today)
-        val current = widgetDisplayEvent(events, savedEventId(context, appWidgetId), today)
-        val next = nextWidgetEvent(order, current?.id) ?: run {
-            update(context, appWidgetId)
-            return
-        }
-        saveEventId(context, appWidgetId, next.id)
-        update(context, appWidgetId)
-    }
-
     // -------------------------------------------------------------- redrawing
 
-    /** Every placed instance, for when the app's own data changed underneath. */
+    /** Every placed instance of both kinds, for when the app's own data changed underneath. */
     fun refreshAll(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
-        val ids = manager.getAppWidgetIds(
+        manager.getAppWidgetIds(
             ComponentName(context, CountdownWidgetProvider::class.java)
-        )
-        ids.forEach { update(context, it) }
+        ).forEach { update(context, it, SingleWidgetKind.MANUAL) }
+        manager.getAppWidgetIds(
+            ComponentName(context, AutoCountdownWidgetProvider::class.java)
+        ).forEach { update(context, it, SingleWidgetKind.AUTO) }
+    }
+
+    fun update(
+        context: Context,
+        appWidgetId: Int,
+        kind: SingleWidgetKind,
+        options: Bundle? = null,
+    ) {
+        try {
+            draw(context, appWidgetId, kind, options)
+        } catch (error: RuntimeException) {
+            // A widget that throws once must not stay frozen for ever. Swallowing it
+            // here means the next callback — the half-hourly update, the next resize,
+            // the app being opened — gets a fresh attempt rather than a dead receiver.
+            Log.w(TAG, "could not draw widget $appWidgetId", error)
+        }
     }
 
     /**
@@ -171,52 +177,46 @@ object CountdownWidgets {
         refreshAllWidgets(context)
     }
 
-    fun update(context: Context, appWidgetId: Int, options: Bundle? = null) {
-        try {
-            draw(context, appWidgetId, options)
-        } catch (error: RuntimeException) {
-            // A widget that throws once must not stay frozen for ever. Swallowing it
-            // here means the next callback — the half-hourly update, the next resize,
-            // the app being opened — gets a fresh attempt rather than a dead receiver.
-            Log.w(TAG, "could not draw widget $appWidgetId", error)
-        }
-    }
-
-    private fun draw(context: Context, appWidgetId: Int, options: Bundle?) {
+    private fun draw(
+        context: Context,
+        appWidgetId: Int,
+        kind: SingleWidgetKind,
+        options: Bundle?,
+    ) {
         val manager = AppWidgetManager.getInstance(context)
         val (widthDp, heightDp) = widgetSize(manager, appWidgetId, options)
         val shape = widgetShapeFor(widthDp, heightDp)
-        Log.d(TAG, "widget $appWidgetId measured ${widthDp}x${heightDp}dp -> $shape")
+        Log.d(TAG, "widget $appWidgetId ($kind) measured ${widthDp}x${heightDp}dp -> $shape")
 
         // One layout id for every shape, so a resize is an ordinary property change
         // rather than a re-inflate. See the layout's own comment for why that matters.
         val views = RemoteViews(context.packageName, R.layout.widget_countdown_v2)
 
-        // The panel is the only appearance setting this widget takes. Its text is
-        // auto-sized to fill whatever cell it has been given, which is already as large as
-        // it can be — the list widget is the one with fixed sizes to scale.
-        val panel = SettingsStore(context).load().widgetPanel
+        // Read once: the panel and the switch setting come from the same document, and the
+        // draw should not see a settings write land between the two.
+        val settings = SettingsStore(context).load()
         views.applyPalette(
-            palette = widgetPalette(context, panel),
+            palette = widgetPalette(context, settings.widgetPanel),
             panelId = R.id.widget_root,
             primaryIds = PRIMARY_TEXTS,
             secondaryIds = SECONDARY_TEXTS,
         )
 
-        // A widget whose countdown was deleted, or one that was set to follow the list,
-        // resolves to whatever should be on it today. The decision itself lives in the
-        // domain, where a test can reach it.
+        // A manual widget whose countdown was deleted falls back to what the automatic one
+        // would show. The decision itself lives in the domain, where a test can reach it.
         val today = LocalDate.now()
         val events = EventStore(context).load()
-        val event = widgetDisplayEvent(
-            events = events,
-            binding = savedEventId(context, appWidgetId),
-            today = today,
-        )
+        val binding = if (kind == SingleWidgetKind.MANUAL) {
+            savedEventId(context, appWidgetId)
+        } else {
+            null
+        }
+        val event = widgetDisplayEvent(events = events, binding = binding, today = today)
+        val switch = kind == SingleWidgetKind.MANUAL && settings.widgetManualSwitch
 
-        arrange(views, shape)
+        arrange(views, shape, switch)
         if (event == null) {
-            renderEmpty(context, views)
+            renderEmpty(context, views, shape)
         } else {
             render(context, views, event, shape)
         }
@@ -225,8 +225,11 @@ object CountdownWidgets {
             R.id.widget_root,
             openApp(context, appWidgetId, eventId = event?.id),
         )
-        views.setOnClickPendingIntent(R.id.row_switch, switchToNextApp(context, appWidgetId))
-        views.setOnClickPendingIntent(R.id.col_switch, switchToNextApp(context, appWidgetId))
+        if (switch) {
+            val picker = switchToPicker(context, appWidgetId)
+            views.setOnClickPendingIntent(R.id.row_switch, picker)
+            views.setOnClickPendingIntent(R.id.col_switch, picker)
+        }
         manager.updateAppWidget(appWidgetId, views)
         scheduleNextTick(context, appWidgetId, event)
     }
@@ -252,9 +255,6 @@ object CountdownWidgets {
         val countdown = widgetCountdownFor(event.date, now, event.time)
         val target = event.target(now.zone)
         val time = event.time?.format(widgetFormatter(context, R.string.time_format))
-
-        views.setViewVisibility(R.id.row_switch, View.VISIBLE)
-        views.setViewVisibility(R.id.col_switch, View.VISIBLE)
 
         views.setTextViewText(R.id.row_name, event.title)
         views.setTextViewText(R.id.col_name, event.title)
@@ -305,7 +305,7 @@ object CountdownWidgets {
             )
         }
 
-    private fun renderEmpty(context: Context, views: RemoteViews) {
+    private fun renderEmpty(context: Context, views: RemoteViews, shape: WidgetShape) {
         val message = context.getString(R.string.label_no_countdown)
         views.setTextViewText(R.id.row_name, message)
         views.setTextViewText(R.id.col_name, message)
@@ -313,9 +313,13 @@ object CountdownWidgets {
         views.setTextViewText(R.id.col_days, "")
         views.setTextViewText(R.id.col_date, "")
 
-        // Nothing to hand out: the switch stays out of the way until there is.
+        // Nothing to hand out: the switch stays out of the way until there is, and the
+        // small arrangement gives its band back rather than holding an empty line.
         views.setViewVisibility(R.id.row_switch, View.GONE)
         views.setViewVisibility(R.id.col_switch, View.GONE)
+        if (shape != WidgetShape.STACK) {
+            views.setViewVisibility(R.id.col_footer, View.GONE)
+        }
 
         // A stopped clock cannot be hidden outright in every launcher, so it is left
         // showing a dash rather than a stalled number.
@@ -408,22 +412,30 @@ object CountdownWidgets {
      * Every branch is a visibility change on a view that always exists. That is the
      * point of the single layout: no launcher is ever asked to re-inflate the widget,
      * so none of them can get it wrong and leave the content frozen.
+     *
+     * [switch] is false on the automatic kind, and on a manual one whose corner switch has
+     * been turned off. The bottom band then only carries the date when the shape has one;
+     * the smallest stacked shape gives it back rather than leaving an empty strip.
      */
-    private fun arrange(views: RemoteViews, shape: WidgetShape) {
+    private fun arrange(views: RemoteViews, shape: WidgetShape, switch: Boolean) {
         val oneLine = shape == WidgetShape.ROW
         views.setViewVisibility(R.id.widget_row, shown(oneLine))
         views.setViewVisibility(R.id.widget_column, shown(!oneLine))
 
         // Too narrow for the name beside the clock: keep the countdown and drop only
-        // the outer two rows. The smallest shape has not even room for the date line,
-        // so the switch goes with it.
-        views.setViewVisibility(R.id.col_footer, shown(shape != WidgetShape.CLOCK))
+        // the outer two rows.
+        views.setViewVisibility(
+            R.id.col_footer,
+            shown(shape == WidgetShape.STACK || (shape == WidgetShape.MINI && switch)),
+        )
         views.setViewVisibility(R.id.col_name, shown(shape == WidgetShape.STACK))
         views.setViewVisibility(
             R.id.col_days,
             shown(shape == WidgetShape.STACK || shape == WidgetShape.MINI),
         )
         views.setViewVisibility(R.id.col_date, shown(shape == WidgetShape.STACK))
+        views.setViewVisibility(R.id.row_switch, shown(switch))
+        views.setViewVisibility(R.id.col_switch, shown(switch))
     }
 
     private fun shown(on: Boolean) = if (on) View.VISIBLE else View.GONE
@@ -471,28 +483,25 @@ object CountdownWidgets {
     private fun tickIntent(context: Context, appWidgetId: Int) = PendingIntent.getBroadcast(
         context,
         appWidgetId,
-        Intent(context, CountdownWidgetProvider::class.java).setAction(KEY_ACTION_TICK),
+        Intent(context, WidgetTickReceiver::class.java).setAction(KEY_ACTION_TICK),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
     /**
-     * The tap target for the switch button.
+     * The tap target for the manual widget's switch: the page that lists every countdown.
      *
-     * One pending intent for both arrangements: only one of them is ever visible, and the
-     * request code has to be the widget's own so two placed widgets switch independently.
+     * An activity rather than a broadcast, because the point is to choose freely instead of
+     * stepping through the list. It is a normal screen of this app — a pop-up anchored to
+     * the widget is not something a launcher offers a `RemoteViews` to draw.
      */
-    private fun switchToNextApp(context: Context, appWidgetId: Int) = PendingIntent.getBroadcast(
+    private fun switchToPicker(context: Context, appWidgetId: Int) = PendingIntent.getActivity(
         context,
         appWidgetId,
-        Intent(context, CountdownWidgetProvider::class.java)
-            .setAction(KEY_ACTION_SWITCH)
+        Intent(context, CountdownWidgetPickerActivity::class.java)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
     /** True when a broadcast is a scheduled redraw rather than a framework update. */
     fun isTick(intent: Intent?) = intent?.action == KEY_ACTION_TICK
-
-    /** True when a broadcast asks one widget to show its next countdown. */
-    fun isSwitch(intent: Intent?) = intent?.action == KEY_ACTION_SWITCH
 }

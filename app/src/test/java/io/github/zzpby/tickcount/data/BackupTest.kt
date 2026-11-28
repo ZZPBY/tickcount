@@ -42,6 +42,7 @@ class BackupTest {
         language = AppLanguage.ENGLISH,
         widgetPanel = WidgetPanel.DARK,
         widgetTextSize = WidgetTextSize.LARGE,
+        widgetManualSwitch = false,
     )
 
     private fun backup() = Backup(events, settings)
@@ -68,6 +69,19 @@ class BackupTest {
 
         assertEquals(WidgetPanel.DARK, restored.settings.widgetPanel)
         assertEquals(WidgetTextSize.LARGE, restored.settings.widgetTextSize)
+        assertFalse(restored.settings.widgetManualSwitch)
+    }
+
+    @Test
+    fun `a backup made before manual switching existed leaves it on`() {
+        // The field arrived with the two single-widget entries; an older file has no say
+        // about it, and the switch is the behaviour the manual widget had before.
+        val older = """
+            {"app":"tickcount","format":1,"events":[],
+             "settings":{"theme":"TEAL","widgetPanel":"DARK"}}
+        """.trimIndent()
+
+        assertTrue(BackupCodec.decode(older).settings.widgetManualSwitch)
     }
 
     @Test

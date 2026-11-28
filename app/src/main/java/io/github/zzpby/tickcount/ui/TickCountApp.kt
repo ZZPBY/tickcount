@@ -375,6 +375,7 @@ fun TickCountApp(
                     settings = settings,
                     onPanel = viewModel::chooseWidgetPanel,
                     onTextSize = viewModel::chooseWidgetTextSize,
+                    onManualSwitch = viewModel::chooseWidgetManualSwitch,
                 )
 
                 screen == AppScreen.DATA -> DataScreen(

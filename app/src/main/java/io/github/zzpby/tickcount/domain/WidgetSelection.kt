@@ -20,12 +20,14 @@ private val CHRONOLOGICAL = compareBy<CountdownEvent>(
 )
 
 /**
- * Everything a single widget can switch through, in the order the switch walks it.
+ * Everything a single widget can show, in the order the picker lists it and the automatic
+ * widget chooses from.
  *
  * The order is what a home screen means by "next": the countdown that is soonest ahead, then
  * the one after it, and only once nothing is ahead does it fall back to the ones that have
- * already gone by — those from the most recent backwards. The config screen uses this same
- * order, so the countdown at the top of the picker is the one an automatic widget draws.
+ * already gone by — those from the most recent backwards. The manual widget's picker uses
+ * this same order, so the countdown at the top of the list is the one an automatic widget
+ * draws.
  *
  * A yearly countdown is resolved to the day it next comes round before the list is split:
  * its stored date may be years behind us, which would otherwise file a birthday among the
@@ -52,7 +54,7 @@ fun automaticWidgetEvent(events: List<CountdownEvent>, today: LocalDate): Countd
  *
  * An explicit id wins while the countdown it names still exists. A deleted countdown, an
  * old preference value, or [AUTO_WIDGET_BINDING] itself all fall through to the automatic
- * choice, which is also what a widget placed before this release already did by accident.
+ * choice — which is also what a manual widget shows when nobody has picked one yet.
  */
 fun widgetDisplayEvent(
     events: List<CountdownEvent>,
@@ -63,16 +65,4 @@ fun widgetDisplayEvent(
         events.resolvedOn(today).firstOrNull { it.id == binding }?.let { return it }
     }
     return automaticWidgetEvent(events, today)
-}
-
-/**
- * The countdown after [currentId] in [order], wrapping round at the end.
- *
- * An empty order has nothing to offer; an id that is not in the order — a countdown deleted
- * since the widget last drew — starts the walk from the top rather than going nowhere.
- */
-fun nextWidgetEvent(order: List<CountdownEvent>, currentId: String?): CountdownEvent? {
-    if (order.isEmpty()) return null
-    val index = order.indexOfFirst { it.id == currentId }
-    return order[(index + 1) % order.size]
 }

@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Widget metadata. Deliberately free of anything newer than minSdk 27: an
-  attribute above the minimum is a lint NewApi *error*, and the Android 12+
-  extras (description, previewLayout, targetCellWidth/Height) live in the -v31
-  variant beside this file instead.
+  Widget metadata for the **manual** single countdown — the one with a configure screen
+  and a corner switch. Its sibling, the automatic one, is in countdown_auto_widget_info.xml.
+
+  Deliberately free of anything newer than minSdk 27: an attribute above the minimum is a
+  lint NewApi *error*, and the Android 12+ extras (description, previewLayout,
+  targetCellWidth/Height) live in the -v31 variant beside this file instead.
 
   SIZING. The launcher works out how many cells to occupy from a size in dp, using
   roughly `70 * cells - 30`: 110dp is two cells, 250dp is four, and one cell is

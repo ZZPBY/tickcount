@@ -13,7 +13,7 @@ see how long is left — or how long it has been.
 <p align="center">
   <img src="docs/screenshot-home.png" width="200" alt="Home: days left for each countdown, the past below" />
   <img src="docs/screenshot-calendar.png" width="200" alt="The calendar and that day's countdowns" />
-  <img src="docs/screenshot-widgets.png" width="240" alt="Both home-screen widgets" />
+  <img src="docs/screenshot-widgets.png" width="240" alt="The three home-screen widgets: single (automatic and manual) and the list" />
 </p>
 
 ## Features
@@ -39,9 +39,9 @@ see how long is left — or how long it has been.
 - **Long-press a card** — pin, edit or delete it, with a confirmation before a delete.
 - **Adding several at once** — give a gap and a count, and a run of countdowns is added
   together.
-- **Home-screen widgets** — a single countdown ticking to the second (following the next one
-  by itself, or switched by hand), or a list of what is coming; both fit their size, with a
-  light, dark or system panel.
+- **Home-screen widgets** — a single countdown ticking to the second, either following the
+  next countdown by itself or picking any of them from a list, plus a list of what is
+  coming; all fit their size, with a light, dark or system panel.
 - **Notifications** — the reminder time and the lead apply to all-day countdowns only, and any
   single countdown can set a lead of its own; a test notification is one tap away.
 - **Lunar dates** — pick a day on the lunar calendar (1900–2100, leap months included).
@@ -95,19 +95,21 @@ whole day even if it is actually 23 or 25 hours long.
 
 ## Home-screen widget
 
-Long-press an empty spot on the home screen → Widgets: there are two to choose from.
+Long-press an empty spot on the home screen → Widgets: there are three to choose from,
+because the single countdown comes in two kinds.
 
-**TickCount · Single countdown** — pick a countdown as well, or choose “The next one”: the
-widget then shows whichever countdown is nearest ahead and moves on by itself once that day
-has passed. The picker shows the date and, where it has one, the time, so two countdowns
-with the same name can be told apart before the widget is placed. It starts at 4×2 and
+**TickCount · Single countdown (automatic)** — nothing to pick: it shows whichever countdown
+is nearest ahead and moves on by itself once that day has passed. It starts at 4×2 and
 rearranges itself as you drag: made short and wide, it becomes one row of name, days and
 clock; made larger, it adds the target date and splits the days into “1 year 1 month 4
-days”. The ⇄ in the corner switches to the next countdown by hand; tapping anywhere else
-opens the one on screen. A countdown that names a time is counted to that time here too,
-and says so — on the date line, or after the days in the layouts that have no date line —
-so the widget and the countdown screen agree. The seconds are driven by the system itself,
-without waking the app.
+days”. Tapping it opens the countdown on screen.
+
+**TickCount · Single countdown (manual)** — pick a countdown while placing it; afterwards the
+⇄ in the corner opens a page that lists them all, and any of them can be chosen — no
+stepping through in order. Tapping anywhere else opens the one on screen. Its layout and
+time display are the same as the automatic one. Turn **Manual switching** off under
+Settings → Home-screen widgets and the ⇄ disappears; tapping the widget still opens the
+countdown it shows, it just cannot be changed from there.
 
 **TickCount · Countdown list** — nothing to pick: it lists what is coming next on its own,
 nearest first, one per row, and tapping a row opens that countdown. A countdown that names
@@ -115,15 +117,20 @@ a time says so after the days — “Today 09:30”. The default 4×2 holds thre
 widget holds up to four, and the rows share the height between them; with nothing coming up
 it says so.
 
-Both take their panel from **Home-screen widgets** under Settings: light, dark, or whatever
-the system is using. The list can also be given a smaller or larger text size; the single
-widget keeps its own, because it already fills its cell with the largest text that fits.
+Both single widgets count a timed countdown to its moment and say so — on the date line, or
+after the days in the layouts that have no date line — so the widget and the countdown
+screen agree. The seconds are driven by the system itself, without waking the app.
 
-Both redraw themselves at the turn of the day, when a countdown's moment arrives, after a
-reboot, and after the clock or the time zone is changed, so there is no need to remove and
-re-add them.
+All three take their panel from **Home-screen widgets** under Settings: light, dark, or
+whatever the system is using. The list can also be given a smaller or larger text size; the
+single widgets keep their own, because they already fill their cells with the largest text
+that fits. The same page holds **Manual switching**.
 
-**Neither asks for a permission.**
+All of them redraw themselves at the turn of the day, when a countdown's moment arrives,
+after a reboot, and after the clock or the time zone is changed, so there is no need to
+remove and re-add them.
+
+**None of the three asks for a permission.**
 
 ## Download
 
@@ -212,7 +219,7 @@ app/src/main/java/io/github/zzpby/tickcount/
     ├── components/              the choice pills, Canvas icons (the search one too), the hue strip, the Markdown renderer, localised formats
     ├── notify/                  reminders: scheduling the inexact alarm, the receiver, and the
     │                            restart that puts it back
-    ├── widget/                  the two home-screen widgets: drawing, receivers, config screen
+    ├── widget/                  the three home-screen widgets: drawing, receivers and the picker page
     └── theme/                   the palettes, the type scale, and the shared shape and spacing tokens
 ```
 
@@ -241,8 +248,8 @@ TickCount stores one list of countdowns — date, name, note, time, tags, colour
 it was added — in its own private `SharedPreferences` file, with nothing else in it. The
 colour belongs to each countdown and is used to tell them apart in the calendar and the
 list. The home-screen widget keeps a second file, `tickcount_widgets`, recording only which
-widget shows which countdown; the theme, sort order, language and the widgets' appearance
-live in `tickcount_settings`. All three sit in the app's private directory, and none of them
+countdown a manual widget shows; the theme, sort order, language and the widgets'
+appearance live in `tickcount_settings`. All three sit in the app's private directory, and none of them
 leaves the device on its own.
 
 A backup exported from Backup & data goes wherever you choose to put it, encrypted or not,

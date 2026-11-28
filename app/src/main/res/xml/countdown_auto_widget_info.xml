@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Widget metadata for the **automatic** single countdown.
+
+  No `configure` attribute: there is nothing to ask before it appears. It draws whatever
+  countdown is nearest and moves on by itself, so the placement is one tap and the widget is
+  usable straight away. The manual sibling — the one with a picker and a corner switch — is
+  in countdown_widget_info.xml.
+
+  The rest of the sizing and update notes are the same as that file's, and the two must stay
+  in step so the pair looks the same in the picker.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:initialLayout="@layout/widget_countdown_v2"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="40dp"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />

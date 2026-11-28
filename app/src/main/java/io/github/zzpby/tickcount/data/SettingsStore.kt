@@ -85,6 +85,14 @@ data class AppSettings(
     val widgetPanel: WidgetPanel = WidgetPanel.SYSTEM,
     /** How large the list widget's text is, as a multiple of the layout's own sizes. */
     val widgetTextSize: WidgetTextSize = WidgetTextSize.STANDARD,
+    /**
+     * Whether a manual single widget shows the corner switch.
+     *
+     * The automatic one never does — it has no list to pick from. Turning this off hides
+     * the switch on every manual widget but leaves the widget's own tap alone: it still
+     * opens the countdown on screen.
+     */
+    val widgetManualSwitch: Boolean = true,
 )
 
 /**
@@ -133,6 +141,7 @@ class SettingsStore(context: Context) {
             remindLeadMinutes = prefs.getInt(KEY_REMIND_LEAD, 0),
             widgetPanel = widgetPanel,
             widgetTextSize = widgetTextSize,
+            widgetManualSwitch = prefs.getBoolean(KEY_WIDGET_MANUAL_SWITCH, true),
         )
     }
 
@@ -147,6 +156,7 @@ class SettingsStore(context: Context) {
             putInt(KEY_REMIND_LEAD, settings.remindLeadMinutes)
             putString(KEY_WIDGET_PANEL, settings.widgetPanel.name)
             putString(KEY_WIDGET_TEXT_SIZE, settings.widgetTextSize.name)
+            putBoolean(KEY_WIDGET_MANUAL_SWITCH, settings.widgetManualSwitch)
         }
     }
 
@@ -170,5 +180,6 @@ class SettingsStore(context: Context) {
         const val KEY_REMIND = "remind"
         const val KEY_WIDGET_PANEL = "widget_panel"
         const val KEY_WIDGET_TEXT_SIZE = "widget_text_size"
+        const val KEY_WIDGET_MANUAL_SWITCH = "widget_manual_switch"
     }
 }

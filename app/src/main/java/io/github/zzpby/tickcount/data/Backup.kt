@@ -110,6 +110,7 @@ object BackupCodec {
         .put("language", settings.language.name)
         .put("widgetPanel", settings.widgetPanel.name)
         .put("widgetTextSize", settings.widgetTextSize.name)
+        .put("widgetManualSwitch", settings.widgetManualSwitch)
 
     private fun settingsFromJson(json: JSONObject): AppSettings = AppSettings(
         preset = json.optString("theme").toEnum(ThemePreset.entries, AppSettings().preset),
@@ -120,6 +121,7 @@ object BackupCodec {
             .toEnum(WidgetPanel.entries, AppSettings().widgetPanel),
         widgetTextSize = json.optString("widgetTextSize")
             .toEnum(WidgetTextSize.entries, AppSettings().widgetTextSize),
+        widgetManualSwitch = json.optBoolean("widgetManualSwitch", AppSettings().widgetManualSwitch),
     )
 
     /** The named constant, or [fallback] when the name is missing or from a newer build. */

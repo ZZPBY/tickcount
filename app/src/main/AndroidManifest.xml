@@ -33,24 +33,39 @@
         </activity>
 
         <!--
-          The two home-screen widgets. No permission is involved in either: the launcher
-          talks to these receivers through AppWidgetManager, and the single widget arms its
-          own redraw with AlarmManager.setAndAllowWhileIdle — the inexact variant, which
-          needs no alarm permission.
+          The three home-screen entries. No permission is involved in any of them: the
+          launcher talks to these receivers through AppWidgetManager, and each single widget
+          arms its own redraw with AlarmManager.setAndAllowWhileIdle — the inexact variant,
+          which needs no alarm permission.
 
-          Each carries its own name, because a picker offering two entries both called
-          TickCount would be asking the user to guess.
+          Each carries its own name, because a picker offering three entries all called
+          TickCount would be asking the user to guess. The single countdown is deliberately
+          two entries rather than one with a mode: the automatic one has nothing to pick and
+          no switch, and the manual one gets a configure screen and a picker page.
         -->
         <receiver
             android:name=".ui.widget.CountdownWidgetProvider"
             android:exported="false"
-            android:label="@string/widget_name_single">
+            android:label="@string/widget_name_single_manual">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/countdown_widget_info" />
+        </receiver>
+
+        <!-- The automatic single widget: no configure screen, it follows the list. -->
+        <receiver
+            android:name=".ui.widget.AutoCountdownWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_name_single_auto">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/countdown_auto_widget_info" />
         </receiver>
 
         <!-- Nothing to configure: it shows whatever is coming next. -->
@@ -65,6 +80,14 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/upcoming_widget_info" />
         </receiver>
+
+        <!--
+          The boundary alarms point here rather than at a widget provider, so the chain does
+          not depend on which kind of single widget happens to be on the home screen.
+        -->
+        <receiver
+            android:name=".ui.widget.WidgetTickReceiver"
+            android:exported="false" />
 
         <!--
           An update replaces this app underneath the widgets the launcher is already
@@ -98,6 +121,19 @@
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
+
+        <!--
+          What a manual widget's corner switch opens. Not exported: it is reached through a
+          PendingIntent created by this app, which carries the right to start it. Excluded
+          from recents because closing it lands back on the home screen, not in a task the
+          user has to clear.
+        -->
+        <activity
+            android:name=".ui.widget.CountdownWidgetPickerActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/widget_picker_title"
+            android:theme="@style/Theme.TickCount" />
 
         <!-- The alarm's own receiver: it only ever posts a notification. -->
         <receiver
