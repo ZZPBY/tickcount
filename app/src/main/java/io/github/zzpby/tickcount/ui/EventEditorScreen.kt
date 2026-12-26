@@ -1,12 +1,13 @@
 package io.github.zzpby.tickcount.ui
 
 import android.annotation.SuppressLint
-import androidx.compose.foundation.BorderStroke
 import io.github.zzpby.tickcount.domain.Lunar
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -16,10 +17,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
@@ -53,28 +57,56 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import io.github.zzpby.tickcount.R
 import io.github.zzpby.tickcount.data.CountdownEvent
 import io.github.zzpby.tickcount.domain.MAX_BATCH_COUNT
 import io.github.zzpby.tickcount.domain.MAX_BATCH_STEP_DAYS
 import io.github.zzpby.tickcount.domain.batchOf
+import io.github.zzpby.tickcount.domain.daysFromToday
+import io.github.zzpby.tickcount.domain.resolvedOn
+import io.github.zzpby.tickcount.ui.components.CalendarIcon
+import io.github.zzpby.tickcount.ui.components.CheckIcon
+import io.github.zzpby.tickcount.ui.components.ChevronIcon
+import io.github.zzpby.tickcount.ui.components.ClockIcon
+import io.github.zzpby.tickcount.ui.components.GridIcon
 import io.github.zzpby.tickcount.ui.components.HueSlider
+import io.github.zzpby.tickcount.ui.components.MoonIcon
 import io.github.zzpby.tickcount.ui.components.PlusIcon
+import io.github.zzpby.tickcount.ui.components.RepeatIcon
+import io.github.zzpby.tickcount.ui.components.ScreenHeader
+import io.github.zzpby.tickcount.ui.components.SectionLabel
 import io.github.zzpby.tickcount.ui.components.rememberDateFormatter
+import io.github.zzpby.tickcount.ui.theme.CardShape
 import io.github.zzpby.tickcount.ui.theme.FieldShape
+import io.github.zzpby.tickcount.ui.theme.Gutter
+import io.github.zzpby.tickcount.ui.theme.HeroShape
 import io.github.zzpby.tickcount.ui.theme.hairline
 import io.github.zzpby.tickcount.ui.theme.PillShape
-import io.github.zzpby.tickcount.ui.theme.tintWash
+import io.github.zzpby.tickcount.ui.theme.PreviewNumberTextStyle
+import io.github.zzpby.tickcount.ui.theme.eventAccent
+import io.github.zzpby.tickcount.ui.theme.heroColors
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import kotlin.math.abs
 
 /**
  * Names a countdown, gives it any number of tags, and picks the moment it counts
@@ -92,8 +124,8 @@ import java.time.ZoneOffset
  * through untouched, which is what lets the home-screen widget stay bound to a countdown
  * whose date has been changed.
  *
- * Clearing the name is treated as "remove this countdown", which keeps the screen down to one
- * primary action and matches what people expect from a rename box.
+ * The save action anchors to the bottom of the screen; deleting an existing countdown lives
+ * in the top bar, where it is out of the way of the form and still asks to be confirmed.
  *
  * A new countdown can also be added as a *batch*: one answer about the gap between them and
  * one about how many, and a string of days comes out carrying the same name, time, tags and
@@ -101,15 +133,15 @@ import java.time.ZoneOffset
  * screen that quietly produced nine more of the thing being edited would be a trap.
  */
 @SuppressLint("MutableCollectionMutableState")
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EventEditorScreen(
     initial: CountdownEvent,
     isNew: Boolean,
+    now: ZonedDateTime,
     onSave: (CountdownEvent) -> Unit,
     /** Asked instead of [onSave] when the batch switch is on: the whole batch, first in. */
     onSaveMany: (List<CountdownEvent>) -> Unit,
-    onDelete: (() -> Unit)?,
-    onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var title by rememberSaveable(initial.id) { mutableStateOf(initial.title) }
@@ -135,10 +167,13 @@ fun EventEditorScreen(
     var lunarLeap by rememberSaveable(initial.id) { mutableStateOf(initial.lunarLeap) }
     var timePickerOpen by rememberSaveable { mutableStateOf(false) }
 
-    // Null means "no colour of its own". Kept separately from the hue so that
-    // unticking the box and ticking it again returns the colour last mixed.
+    // Null means "no colour of its own". The selected preset and the custom hue share
+    // this state; the swatch row below is the only editor for it.
     var coloured by rememberSaveable(initial.id) { mutableStateOf(initial.colorHue != null) }
     var hue by rememberSaveable(initial.id) { mutableFloatStateOf(initial.colorHue ?: DEFAULT_HUE) }
+    var customColorOpen by rememberSaveable(initial.id) {
+        mutableStateOf(initial.colorHue != null && initial.colorHue !in PRESET_HUES)
+    }
 
     // The batch: whether it is on, and the two numbers that describe it. Held as the text
     // that was typed rather than as an Int, so that clearing a field to type another number
@@ -218,301 +253,253 @@ fun EventEditorScreen(
      */
     val wholeBatch = if (batchEvents.isNotEmpty()) listOf(filledIn()) + batchEvents else null
 
+    val today = now.toLocalDate()
+    val previewDate = filledIn().resolvedOn(today).date
+    val previewDays = daysFromToday(previewDate, today)
+    val saveLabel = when {
+        batch && isNew && wholeBatch != null ->
+            stringResource(R.string.action_add_n, wholeBatch.size)
+        batch && isNew -> stringResource(R.string.action_add)
+        else -> stringResource(R.string.action_save)
+    }
+    val untitled = stringResource(R.string.editor_untitled)
+    val previewTitle = title.trim().let { if (it.isEmpty()) untitled else it }
+    val lunarValue = if (lunarMonth in 1..12) {
+        lunarLabel(lunarMonth, lunarDay.coerceAtLeast(1), lunarLeap)
+    } else {
+        stringResource(R.string.lunar_unset)
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
-        // The screen's own actions, along the top: save on the right where the title bar's
-        // action slot sits on every other screen, and delete on the left where a form of this
-        // kind usually keeps the destructive one — out of the way of the thumb that is saving.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (onDelete != null) {
-                TextButton(onClick = onDelete) {
-                    Text(
-                        text = stringResource(R.string.action_delete),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-
-            Spacer(Modifier.weight(1f))
-
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-
-            Spacer(Modifier.width(6.dp))
-
-            // The one filled control on the screen: saving is what the form is for, and on a
-            // page of hairline outlines a solid pill is the only thing that reads as the way
-            // out of it.
-            Button(
-                // A blank name with existing tags would be a countdown with nothing
-                // to show, so the name is the one field that has to be there. A batch
-                // also has to be whole before it can be added.
-                enabled = title.isNotBlank() && (!batch || wholeBatch != null),
-                onClick = {
-                    val batch = wholeBatch
-                    if (batch == null) {
-                        onSave(filledIn())
-                    } else {
-                        onSaveMany(batch)
-                    }
-                },
-                shape = PillShape,
-                contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
-            ) {
-                Text(
-                    stringResource(
-                        if (batch && isNew) R.string.action_add else R.string.action_save
-                    )
-                )
-            }
-        }
-
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-        // Everything below the actions scrolls. On a screen rather than in a dialog, this is
-        // the only thing that ever moves: the fields can be as tall as they like, and the
-        // screen does not change size underneath them.
         Column(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .verticalScroll(rememberScrollState()),
         ) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it.take(CountdownEvent.MAX_TITLE_LENGTH) },
-                    label = { Text(stringResource(R.string.field_name)) },
-                    placeholder = { Text(stringResource(R.string.field_name_hint)) },
-                    singleLine = true,
-                    shape = FieldShape,
-                    modifier = Modifier.fillMaxWidth(),
+            ScreenHeader(
+                overline = stringResource(
+                    if (isNew) R.string.editor_new else R.string.editor_edit
+                ),
+                title = stringResource(R.string.countdown_word),
+                summary = stringResource(R.string.editor_subtitle),
+            )
+
+            Column(modifier = Modifier.padding(horizontal = Gutter)) {
+                EditorPreview(
+                    title = previewTitle,
+                    dateText = previewDate.format(dateFormatter),
+                    days = previewDays,
                 )
 
-                // Directly under the name: a note is another thing this countdown is,
-                // and the hint underneath says where it will and will not be shown.
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it.take(CountdownEvent.MAX_NOTE_LENGTH) },
-                    label = { Text(stringResource(R.string.field_note)) },
-                    placeholder = { Text(stringResource(R.string.field_note_placeholder)) },
-                    supportingText = { Text(stringResource(R.string.field_note_hint)) },
-                    minLines = 3,
-                    maxLines = 6,
-                    shape = FieldShape,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                TagEditor(
-                    tags = tags,
-                    draft = tagDraft,
-                    onDraftChange = { tagDraft = it.take(CountdownEvent.MAX_TAG_LENGTH) },
-                    onAdd = {
-                        val tag = tagDraft.trim()
-                        if (tag.isNotEmpty() && tags.size < CountdownEvent.MAX_TAG_COUNT) {
-                            tags = ArrayList(tags + tag)
-                        }
-                        tagDraft = ""
-                    },
-                    onRemove = { tag -> tags = ArrayList(tags - tag) },
-                )
-
-                Spacer(Modifier.height(12.dp))
-                FieldRow(
-                    label = stringResource(R.string.field_date),
-                    value = date.format(dateFormatter),
-                    onClick = { datePickerOpen = true },
-                )
-
-                // Directly under the date: the lunar day is another way of saying the same
-                // day, and the all-day / exact-minute choice is about that day too, so the
-                // two belong together rather than below a strip about colour.
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(FieldShape)
-                        .clickable { lunarPickerOpen = true }
-                        .background(MaterialTheme.colorScheme.surfaceContainer)
-                        .hairline(FieldShape)
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.field_lunar),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
+                Spacer(Modifier.height(14.dp))
+                SectionLabel(stringResource(R.string.editor_section_basic))
+                EditorCard {
+                    NameField(
+                        value = title,
+                        onValueChange = { title = it.take(CountdownEvent.MAX_TITLE_LENGTH) },
                     )
-                    Text(
-                        text = if (lunarMonth in 1..12) {
-                            lunarLabel(lunarMonth, lunarDay.coerceAtLeast(1), lunarLeap)
-                        } else {
-                            stringResource(R.string.lunar_unset)
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (lunarMonth in 1..12) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                }
-
-                Spacer(Modifier.height(8.dp))
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = !timed,
-                        onClick = { timed = false },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                    ) { Text(stringResource(R.string.field_all_day)) }
-                    SegmentedButton(
-                        selected = timed,
-                        onClick = { timed = true },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                    ) { Text(stringResource(R.string.field_exact_minute)) }
-                }
-
-                if (timed) {
-                    Spacer(Modifier.height(8.dp))
-                    FieldRow(
-                        label = stringResource(R.string.field_time),
-                        value = LocalTime.of(minuteOfDay / 60, minuteOfDay % 60)
-                            .format(timeFormatter),
-                        onClick = { timePickerOpen = true },
-                    )
-                }
-
-                // The day is settled, and whether it comes back is part of what the day
-                // means: a birthday saved once should not have to be saved again next year.
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.field_repeats),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = stringResource(R.string.field_repeats_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Switch(checked = repeatsYearly, onCheckedChange = { repeatsYearly = it })
-                }
-
-                // Colour comes after the day is settled: it says how the countdown looks,
-                // not which day it is.
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.field_color),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(checked = coloured, onCheckedChange = { coloured = it })
-                }
-                if (coloured) {
-                    HueSlider(hue = hue, onHueChange = { hue = it })
-                }
-
-                if (!isNew) {
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = stringResource(R.string.dialog_clear_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-
-                // Adding several at once is offered where a countdown is being added, and
-                // never while one is being edited: what it does is add countdowns.
-                if (isNew) {
-                    Spacer(Modifier.height(14.dp))
-
-                    // On a tint of the accent, so the optional half of the form reads as
-                    // optional: everything above is what the countdown is, and this is what
-                    // can also be made out of it.
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(FieldShape)
-                            .background(tintWash())
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                    ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.field_batch),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Switch(checked = batch, onCheckedChange = { batch = it })
-                    }
-
-                    if (batch) {
-                        Spacer(Modifier.height(10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            BatchNumberField(
-                                value = batchStepText,
-                                onValueChange = { batchStepText = it },
-                                label = stringResource(R.string.field_batch_interval),
-                                maximum = MAX_BATCH_STEP_DAYS,
-                                imeAction = ImeAction.Next,
-                                modifier = Modifier.weight(1f),
-                            )
-                            BatchNumberField(
-                                value = batchCountText,
-                                onValueChange = { batchCountText = it },
-                                label = stringResource(R.string.field_batch_count),
-                                maximum = MAX_BATCH_COUNT,
-                                imeAction = ImeAction.Done,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-
-                        batchEvents.lastOrNull()?.let { last ->
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = pluralStringResource(
-                                    R.plurals.field_batch_preview,
-                                    batchEvents.size,
-                                    batchEvents.size,
-                                    last.date.format(dateFormatter),
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
+                    EditorDivider()
+                    EditorRow(
+                        icon = {
+                            CalendarIcon(
+                                size = 20.dp,
                                 color = MaterialTheme.colorScheme.primary,
                             )
-                        }
+                        },
+                        label = stringResource(R.string.field_date),
+                        value = date.format(dateFormatter),
+                        onClick = { datePickerOpen = true },
+                    )
+                    EditorDivider()
+                    TimeEditorBlock(
+                        timed = timed,
+                        timeText = if (timed) {
+                            LocalTime.of(minuteOfDay / 60, minuteOfDay % 60)
+                                .format(timeFormatter)
+                        } else {
+                            stringResource(R.string.field_all_day)
+                        },
+                        onTimedChange = { timed = it },
+                        onOpenTime = { timePickerOpen = true },
+                    )
+                    EditorDivider()
+                    SwitchRow(
+                        icon = {
+                            RepeatIcon(
+                                size = 20.dp,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        },
+                        label = stringResource(R.string.field_repeats),
+                        supporting = stringResource(R.string.field_repeats_hint),
+                        checked = repeatsYearly,
+                        onCheckedChange = { repeatsYearly = it },
+                    )
+                }
 
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.field_batch_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Spacer(Modifier.height(4.dp))
+                SectionLabel(stringResource(R.string.editor_section_marks))
+                EditorCard {
+                    TagEditor(
+                        tags = tags,
+                        draft = tagDraft,
+                        onDraftChange = { tagDraft = it.take(CountdownEvent.MAX_TAG_LENGTH) },
+                        onAdd = {
+                            val tag = tagDraft.trim()
+                            if (tag.isNotEmpty() && tags.size < CountdownEvent.MAX_TAG_COUNT) {
+                                tags = ArrayList(tags + tag)
+                            }
+                            tagDraft = ""
+                        },
+                        onRemove = { tag -> tags = ArrayList(tags - tag) },
+                    )
+                    EditorDivider()
+                    ColorEditor(
+                        colored = coloured,
+                        hue = hue,
+                        customOpen = customColorOpen,
+                        onDefault = {
+                            coloured = false
+                            customColorOpen = false
+                        },
+                        onPreset = { picked ->
+                            coloured = true
+                            customColorOpen = false
+                            hue = picked
+                        },
+                        onCustom = {
+                            coloured = true
+                            customColorOpen = true
+                        },
+                        onHue = { hue = it },
+                    )
+                    EditorDivider()
+                    OutlinedTextField(
+                        value = note,
+                        onValueChange = { note = it.take(CountdownEvent.MAX_NOTE_LENGTH) },
+                        label = { Text(stringResource(R.string.field_note)) },
+                        placeholder = { Text(stringResource(R.string.field_note_placeholder)) },
+                        supportingText = { Text(stringResource(R.string.field_note_hint)) },
+                        minLines = 3,
+                        maxLines = 6,
+                        shape = FieldShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 10.dp, bottom = 6.dp),
+                    )
+                }
+
+                Spacer(Modifier.height(4.dp))
+                SectionLabel(stringResource(R.string.editor_more_options))
+                EditorCard {
+                    EditorRow(
+                        icon = {
+                            MoonIcon(
+                                size = 20.dp,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        },
+                        label = stringResource(R.string.field_lunar),
+                        value = lunarValue,
+                        supporting = stringResource(R.string.field_lunar_hint),
+                        onClick = { lunarPickerOpen = true },
+                    )
+                    if (isNew) {
+                        EditorDivider()
+                        SwitchRow(
+                            icon = {
+                                GridIcon(
+                                    size = 20.dp,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                            label = stringResource(R.string.field_batch),
+                            supporting = stringResource(R.string.field_batch_summary),
+                            checked = batch,
+                            onCheckedChange = { batch = it },
                         )
-                    }
+                        if (batch) {
+                            Spacer(Modifier.height(2.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                BatchNumberField(
+                                    value = batchStepText,
+                                    onValueChange = { batchStepText = it },
+                                    label = stringResource(R.string.field_batch_interval),
+                                    maximum = MAX_BATCH_STEP_DAYS,
+                                    imeAction = ImeAction.Next,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                BatchNumberField(
+                                    value = batchCountText,
+                                    onValueChange = { batchCountText = it },
+                                    label = stringResource(R.string.field_batch_count),
+                                    maximum = MAX_BATCH_COUNT,
+                                    imeAction = ImeAction.Done,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            batchEvents.lastOrNull()?.let { last ->
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    text = pluralStringResource(
+                                        R.plurals.field_batch_preview,
+                                        batchEvents.size,
+                                        batchEvents.size,
+                                        last.date.format(dateFormatter),
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.field_batch_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
                     }
                 }
+
+                Spacer(Modifier.height(20.dp))
             }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .padding(horizontal = Gutter)
+                .padding(top = 8.dp, bottom = 10.dp),
+        ) {
+            Button(
+                enabled = title.isNotBlank() && (!batch || wholeBatch != null),
+                onClick = {
+                    val batchToSave = wholeBatch
+                    if (batchToSave == null) {
+                        onSave(filledIn())
+                    } else {
+                        onSaveMany(batchToSave)
+                    }
+                },
+                shape = PillShape,
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 0.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp),
+            ) {
+                CheckIcon(
+                    size = 18.dp,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = saveLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
     }
 
     if (lunarPickerOpen) {
@@ -557,6 +544,441 @@ fun EventEditorScreen(
         )
     }
 }
+
+@Composable
+private fun EditorPreview(
+    title: String,
+    dateText: String,
+    days: Long,
+) {
+    val hero = heroColors()
+    val brush = remember(hero.top, hero.bottom) {
+        Brush.linearGradient(listOf(hero.top, hero.bottom))
+    }
+    val word = when (days) {
+        0L -> stringResource(R.string.widget_today)
+        1L -> stringResource(R.string.widget_tomorrow)
+        -1L -> stringResource(R.string.list_yesterday)
+        else -> null
+    }
+    val digits = abs(days)
+    val numberStyle = when {
+        digits >= 1000L -> PreviewNumberTextStyle.copy(fontSize = 30.sp, lineHeight = 32.sp)
+        digits >= 100L -> PreviewNumberTextStyle.copy(fontSize = 38.sp, lineHeight = 38.sp)
+        else -> PreviewNumberTextStyle
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(HeroShape)
+            .background(brush),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 18.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.editor_preview),
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.4.sp),
+                    color = hero.soft,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = hero.content,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = dateText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = hero.soft,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            if (word != null) {
+                Text(
+                    text = word,
+                    style = PreviewNumberTextStyle.copy(fontSize = 30.sp, lineHeight = 34.sp),
+                    color = hero.content,
+                    maxLines = 1,
+                )
+            } else {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        text = stringResource(
+                            if (days < 0) R.string.card_caption_past else R.string.card_caption_future
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = hero.soft,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = digits.toString(),
+                        style = numberStyle,
+                        color = hero.content,
+                        maxLines = 1,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = stringResource(
+                            if (days < 0) R.string.card_unit_past else R.string.card_unit_future
+                        ),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = hero.soft,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditorCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .hairline(CardShape)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun EditorDivider() {
+    HorizontalDivider(
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+        thickness = 1.dp,
+    )
+}
+
+@Composable
+private fun NameField(
+    value: String,
+    onValueChange: (String) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 10.dp, bottom = 6.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.field_name),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(4.dp))
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.headlineSmall.copy(
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            ),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            modifier = Modifier.fillMaxWidth(),
+            decorationBox = { innerTextField ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.field_name_hint),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                        )
+                    }
+                    innerTextField()
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun EditorRow(
+    icon: @Composable () -> Unit,
+    label: String,
+    value: String,
+    supporting: String? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(onClick = onClick)
+                } else {
+                    Modifier
+                }
+            )
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        icon()
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (supporting != null) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = supporting,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (onClick != null) {
+            ChevronIcon(
+                pointsLeft = false,
+                size = 17.dp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                strokeWidth = 1.7.dp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(
+    icon: @Composable () -> Unit,
+    label: String,
+    supporting: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        icon()
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = supporting,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+@Composable
+private fun TimeEditorBlock(
+    timed: Boolean,
+    timeText: String,
+    onTimedChange: (Boolean) -> Unit,
+    onOpenTime: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(enabled = timed, onClick = onOpenTime)
+                .padding(vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ClockIcon(
+                size = 20.dp,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.field_time),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = timeText,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            if (timed) {
+                ChevronIcon(
+                    pointsLeft = false,
+                    size = 17.dp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    strokeWidth = 1.7.dp,
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            SegmentedButton(
+                selected = !timed,
+                onClick = { onTimedChange(false) },
+                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+            ) { Text(stringResource(R.string.field_all_day)) }
+            SegmentedButton(
+                selected = timed,
+                onClick = { onTimedChange(true) },
+                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+            ) { Text(stringResource(R.string.field_exact_minute)) }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColorEditor(
+    colored: Boolean,
+    hue: Float,
+    customOpen: Boolean,
+    onDefault: () -> Unit,
+    onPreset: (Float) -> Unit,
+    onCustom: () -> Unit,
+    onHue: (Float) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val presetLabels = listOf(
+        R.string.color_red,
+        R.string.color_gold,
+        R.string.color_green,
+        R.string.color_blue,
+        R.string.color_purple,
+        R.string.color_rose,
+    )
+
+    Column(modifier = Modifier.padding(vertical = 12.dp)) {
+        Text(
+            text = stringResource(R.string.field_color_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = scheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            ColorSwatch(
+                selected = !colored,
+                description = stringResource(R.string.field_color_default),
+                brush = Brush.horizontalGradient(listOf(scheme.primary, scheme.surfaceContainerHigh)),
+                onClick = onDefault,
+            )
+            PRESET_HUES.forEachIndexed { index, presetHue ->
+                ColorSwatch(
+                    selected = colored && !customOpen && hue == presetHue,
+                    description = stringResource(presetLabels[index]),
+                    color = eventAccent(presetHue),
+                    onClick = { onPreset(presetHue) },
+                )
+            }
+            ColorSwatch(
+                selected = colored && customOpen,
+                description = stringResource(R.string.field_color),
+                brush = Brush.sweepGradient(
+                    listOf(
+                        Color.Red,
+                        Color.Yellow,
+                        Color.Green,
+                        Color.Cyan,
+                        Color.Blue,
+                        Color.Magenta,
+                        Color.Red,
+                    )
+                ),
+                star = true,
+                onClick = onCustom,
+            )
+        }
+        if (colored && customOpen) {
+            Spacer(Modifier.height(10.dp))
+            HueSlider(hue = hue, onHueChange = onHue)
+        }
+    }
+}
+
+@Composable
+private fun ColorSwatch(
+    selected: Boolean,
+    description: String,
+    onClick: () -> Unit,
+    color: Color? = null,
+    brush: Brush? = null,
+    star: Boolean = false,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .semantics {
+                contentDescription = description
+                this.selected = selected
+            }
+            .then(
+                if (selected) Modifier.border(2.dp, scheme.primary, CircleShape) else Modifier
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(if (selected) 24.dp else 26.dp)
+                .clip(CircleShape)
+                .then(
+                    if (brush != null) {
+                        Modifier.background(brush)
+                    } else {
+                        Modifier.background(color ?: scheme.primary)
+                    }
+                )
+                .border(1.dp, scheme.outlineVariant.copy(alpha = 0.6f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (star) {
+                Text(
+                    text = "✦",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+    }
+}
+
 
 /**
  * One of the batch's two numbers: the gap between entries, or how many there are.
@@ -612,7 +1034,6 @@ private fun TagEditor(
 ) {
     val full = tags.size >= CountdownEvent.MAX_TAG_COUNT
 
-    Spacer(Modifier.height(10.dp))
     OutlinedTextField(
         value = draft,
         onValueChange = onDraftChange,
@@ -647,40 +1068,6 @@ private fun TagEditor(
                     },
                 )
             }
-        }
-    }
-}
-
-/** A label and a value that opens a picker when tapped. */
-@Composable
-private fun FieldRow(label: String, value: String, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = FieldShape,
-        // The panel colour, not the card colour: a card is white in the white and teal
-        // themes, which left the date and time rows as the only white things on a tinted
-        // page. This is the tone that moves with the theme.
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(54.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Spacer(Modifier.size(16.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.size(16.dp))
         }
     }
 }
@@ -747,6 +1134,9 @@ private const val DEFAULT_MINUTE = 9 * 60
 
 /** Where the colour switch lands when it is turned on without a colour having been mixed. */
 private const val DEFAULT_HUE = 222f
+
+/** The six named swatches in the editor's colour row, in the same order as their labels. */
+private val PRESET_HUES = listOf(12f, 38f, 172f, 202f, 250f, 340f)
 
 /**
  * What the batch fields hold when they are first shown: a gap of two days and two more of

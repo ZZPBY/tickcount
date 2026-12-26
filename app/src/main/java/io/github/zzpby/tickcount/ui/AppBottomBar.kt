@@ -1,6 +1,7 @@
 package io.github.zzpby.tickcount.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,8 +29,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.zzpby.tickcount.ui.components.CalendarIcon
-import io.github.zzpby.tickcount.ui.components.GridIcon
+import io.github.zzpby.tickcount.ui.components.HouseIcon
 import io.github.zzpby.tickcount.ui.components.SlidersIcon
+import io.github.zzpby.tickcount.ui.theme.DockShape
 import io.github.zzpby.tickcount.ui.theme.Gutter
 
 /**
@@ -58,11 +60,12 @@ fun AppBottomBar(
                 WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
             )
             .padding(horizontal = Gutter, vertical = 10.dp),
-        shape = RoundedCornerShape(26.dp),
-        color = scheme.surfaceContainer,
+        shape = DockShape,
+        color = scheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
         // A real shadow rather than tonal elevation: the tonal version tints towards the
         // accent, which on the white theme would grey the one thing that has to look white.
-        shadowElevation = 8.dp,
+        shadowElevation = 12.dp,
     ) {
         Row(modifier = Modifier.padding(6.dp)) {
             AppTab.entries.forEach { tab ->
@@ -85,12 +88,12 @@ private fun TabTile(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val tint = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant
+    val tint = if (selected) scheme.onPrimary else scheme.onSurfaceVariant
 
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(if (selected) scheme.primaryContainer else Color.Transparent)
+            .background(if (selected) scheme.primary else Color.Transparent)
             .clickable(role = Role.Tab, onClick = onClick)
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -110,7 +113,7 @@ private fun TabTile(
 @Composable
 private fun TabIcon(tab: AppTab, color: Color) {
     when (tab) {
-        AppTab.HOME -> GridIcon(modifier = Modifier.size(20.dp), size = 20.dp, color = color)
+        AppTab.HOME -> HouseIcon(modifier = Modifier.size(20.dp), size = 20.dp, color = color)
         AppTab.CALENDAR -> CalendarIcon(modifier = Modifier.size(20.dp), size = 20.dp, color = color)
         AppTab.SETTINGS -> SlidersIcon(modifier = Modifier.size(20.dp), size = 20.dp, color = color)
     }

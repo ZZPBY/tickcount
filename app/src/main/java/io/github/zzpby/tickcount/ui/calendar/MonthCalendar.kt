@@ -1,6 +1,7 @@
 package io.github.zzpby.tickcount.ui.calendar
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,14 +12,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -32,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.zzpby.tickcount.R
 import io.github.zzpby.tickcount.data.CountdownEvent
 import io.github.zzpby.tickcount.domain.CalendarCell
@@ -39,8 +42,12 @@ import io.github.zzpby.tickcount.domain.firstDayOfWeek
 import io.github.zzpby.tickcount.domain.monthCells
 import io.github.zzpby.tickcount.domain.weekDaysInOrder
 import io.github.zzpby.tickcount.ui.components.ChevronIcon
+import io.github.zzpby.tickcount.ui.components.ChevronDownIcon
+import io.github.zzpby.tickcount.ui.components.RoundIconButton
 import io.github.zzpby.tickcount.ui.components.currentLocale
 import io.github.zzpby.tickcount.ui.theme.eventAccent
+import io.github.zzpby.tickcount.ui.theme.PanelShape
+import io.github.zzpby.tickcount.ui.theme.PillShape
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -74,11 +81,12 @@ fun MonthCalendar(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         tonalElevation = 0.dp,
     ) {
-        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             MonthHeader(
                 month = month,
                 locale = calendarLocale,
@@ -109,45 +117,84 @@ private fun MonthHeader(
     onMonthClick: () -> Unit,
     onToday: () -> Unit,
 ) {
-    val pattern = stringResource(R.string.month_year_format)
+    val pattern = stringResource(R.string.month_label_format)
     val formatter = remember(pattern, locale) { DateTimeFormatter.ofPattern(pattern, locale) }
 
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = { onStepMonth(-1) }) {
-            ChevronIcon(pointsLeft = true)
-        }
-
         // Tapping the title opens the year/month chooser, which is far quicker
         // than stepping through months when the target is years away.
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        Row(
             modifier = Modifier
                 .weight(1f)
-                .clip(CircleShape)
+                .heightIn(min = 48.dp)
+                .clip(PillShape)
                 .clickable(onClick = onMonthClick),
+            verticalAlignment = Alignment.Bottom,
         ) {
             Text(
                 text = month.format(formatter),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp),
                 fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(vertical = 8.dp),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(start = 4.dp, bottom = 7.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = month.year.toString(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 9.dp),
+            )
+            Spacer(Modifier.width(2.dp))
+            ChevronDownIcon(
+                size = 16.dp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 7.dp),
             )
         }
 
-        TextButton(onClick = onToday) {
+        Box(
+            modifier = Modifier
+                .clip(PillShape)
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .clickable(onClick = onToday)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+        ) {
             Text(
                 text = stringResource(R.string.action_today),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
 
-        IconButton(onClick = { onStepMonth(1) }) {
-            ChevronIcon(pointsLeft = false)
+        Spacer(Modifier.width(2.dp))
+        RoundIconButton(
+            onClick = { onStepMonth(-1) },
+            contentDescription = stringResource(R.string.action_previous_month),
+            visualSize = 32.dp,
+        ) {
+            ChevronIcon(
+                pointsLeft = true,
+                size = 17.dp,
+                color = MaterialTheme.colorScheme.onSurface,
+                strokeWidth = 1.8.dp,
+            )
+        }
+        RoundIconButton(
+            onClick = { onStepMonth(1) },
+            contentDescription = stringResource(R.string.action_next_month),
+            visualSize = 32.dp,
+        ) {
+            ChevronIcon(
+                pointsLeft = false,
+                size = 17.dp,
+                color = MaterialTheme.colorScheme.onSurface,
+                strokeWidth = 1.8.dp,
+            )
         }
     }
 }
@@ -229,52 +276,53 @@ private fun DayCell(
         modifier = modifier
             .aspectRatio(1.02f)
             .padding(3.dp)
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
     ) {
-        if (isSelected) {
+        Column(
+            modifier = Modifier.align(Alignment.Center),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Box(
-                Modifier
-                    .matchParentSize()
-                    .background(colorScheme.primary, CircleShape)
-            )
-        } else if (isToday) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .border(1.5.dp, colorScheme.primary, CircleShape)
-            )
-        }
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .then(
+                        when {
+                            isSelected -> Modifier.background(colorScheme.primary)
+                            isToday -> Modifier.border(1.5.dp, colorScheme.primary, CircleShape)
+                            else -> Modifier
+                        }
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = cell.date.dayOfMonth.toString(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (isSelected || isToday) FontWeight.SemiBold else FontWeight.Normal,
+                    color = numberColor,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.clearAndSetSemantics { },
+                )
+            }
 
-        Text(
-            text = cell.date.dayOfMonth.toString(),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (isSelected || isToday) FontWeight.SemiBold else FontWeight.Normal,
-            color = numberColor,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.clearAndSetSemantics { },
-        )
-
-        if (accents.isNotEmpty()) {
+            Spacer(Modifier.height(3.dp))
             // Up to three dots, so a day holding several countdowns looks different
-            // from a day holding one. A fourth would not fit under the number.
+            // from a day holding one. The row keeps its height when empty so every
+            // number sits on the same line across the month.
             Row(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 5.dp)
+                    .height(5.dp)
                     .clearAndSetSemantics { },
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 accents.take(MAX_DOTS).forEach { accent ->
                     Box(
                         Modifier
-                            .size(5.dp)
-                            .background(
-                                if (isSelected) colorScheme.onPrimary else accent,
-                                CircleShape,
-                            )
+                            .size(4.dp)
+                            .background(accent, CircleShape)
                     )
                 }
             }

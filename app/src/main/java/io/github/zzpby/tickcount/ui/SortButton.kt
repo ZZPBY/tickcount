@@ -3,7 +3,10 @@ package io.github.zzpby.tickcount.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -23,11 +26,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.zzpby.tickcount.R
 import io.github.zzpby.tickcount.domain.SortOrder
-import io.github.zzpby.tickcount.ui.components.SortIcon
+import io.github.zzpby.tickcount.ui.components.ChevronDownIcon
 import io.github.zzpby.tickcount.ui.theme.PillShape
 import io.github.zzpby.tickcount.ui.theme.hairline
 
-/** The name each ordering is offered under. */
+/** The full label in the menu. */
 private val SortOrder.labelRes: Int
     get() = when (this) {
         SortOrder.DATE_ASC -> R.string.sort_date_asc
@@ -35,12 +38,20 @@ private val SortOrder.labelRes: Int
         SortOrder.ADDED -> R.string.sort_added
     }
 
+/** The short label on the closed pill; the full one would not fit beside a title. */
+private val SortOrder.shortLabelRes: Int
+    get() = when (this) {
+        SortOrder.DATE_ASC -> R.string.sort_short_nearest
+        SortOrder.DATE_DESC -> R.string.sort_short_farthest
+        SortOrder.ADDED -> R.string.sort_short_added
+    }
+
 /**
  * The button that chooses how a list is ordered.
  *
- * A pill beside the search box rather than an icon in the title bar: the order is a property
- * of the list under it, and putting it next to the box that filters that same list keeps the
- * two controls that shape the list together. Both lists that can be ordered share it.
+ * A pill with the current order written on it rather than an unlabelled icon: on a
+ * screen's section header the order is part of what the list is saying, and a row of
+ * three unreadable bars beside a title asks the reader to guess.
  */
 @Composable
 fun SortButton(
@@ -52,18 +63,24 @@ fun SortButton(
     val description = stringResource(R.string.action_sort)
 
     Box(modifier = modifier) {
-        Box(
+        Row(
             modifier = Modifier
-                .size(48.dp)
                 .clip(PillShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .hairline(PillShape)
                 .clickable { open = true }
-                .semantics { contentDescription = description },
-            contentAlignment = Alignment.Center,
+                .semantics { contentDescription = description }
+                .padding(start = 11.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            SortIcon(
-                size = 19.dp,
+            Text(
+                text = stringResource(current.shortLabelRes),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.width(3.dp))
+            ChevronDownIcon(
+                size = 14.dp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -83,8 +100,6 @@ fun SortButton(
                         open = false
                     },
                     trailingIcon = {
-                        // A tick rather than a highlight, so the current choice is legible
-                        // without relying on a colour.
                         if (selected) {
                             Text(
                                 text = "✓",

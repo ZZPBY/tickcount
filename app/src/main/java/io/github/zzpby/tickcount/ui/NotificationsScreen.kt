@@ -1,39 +1,35 @@
 package io.github.zzpby.tickcount.ui
 
-import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -51,20 +47,28 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.zzpby.tickcount.R
 import io.github.zzpby.tickcount.data.AppSettings
 import io.github.zzpby.tickcount.data.CountdownEvent
 import io.github.zzpby.tickcount.domain.upcomingOn
 import io.github.zzpby.tickcount.notify.Reminders
+import io.github.zzpby.tickcount.ui.components.BellIcon
+import io.github.zzpby.tickcount.ui.components.CheckIcon
+import io.github.zzpby.tickcount.ui.components.ChevronIcon
 import io.github.zzpby.tickcount.ui.components.ChoicePill
+import io.github.zzpby.tickcount.ui.components.ClockIcon
 import io.github.zzpby.tickcount.ui.components.rememberDateFormatter
+import io.github.zzpby.tickcount.ui.components.ScreenHeader
+import io.github.zzpby.tickcount.ui.components.SectionLabel
 import io.github.zzpby.tickcount.ui.theme.CardShape
 import io.github.zzpby.tickcount.ui.theme.FieldShape
 import io.github.zzpby.tickcount.ui.theme.Gutter
+import io.github.zzpby.tickcount.ui.theme.PanelShape
 import io.github.zzpby.tickcount.ui.theme.PillShape
+import io.github.zzpby.tickcount.ui.theme.eventAccent
 import io.github.zzpby.tickcount.ui.theme.hairline
-import io.github.zzpby.tickcount.ui.theme.tintWash
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -73,15 +77,16 @@ import java.time.format.DateTimeFormatter
 /**
  * The reminder, and whether it will actually arrive.
  *
- * Laid out as a statement first and a list of facts second: the top strip says when the next
- * notification is due, the three tiles under it say whether anything is standing in its way,
+ * Laid out as a statement first and a list of facts second: the hero says when the next
+ * notification is due, the two capsules under it say whether anything is standing in its way,
  * and the settings only appear once the reminder is on. A settings page that leads with
  * switches asks the reader to work out what they add up to.
  *
- * Refresh and the permission action sit directly under those tiles rather than at the foot of
+ * Refresh and the permission action sit directly under those capsules rather than at the foot of
  * the page: they are the two ways to clear a block, and a reader told "not allowed" should not
  * have to scroll past the whole reminder setup to find them.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NotificationsScreen(
     settings: AppSettings,
@@ -95,6 +100,7 @@ fun NotificationsScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
     // Bumped by the refresh action: the permission is read from the system, and Compose has
     // no reason to re-read it when the user comes back from the system settings.
     var refreshKey by remember { mutableIntStateOf(0) }
@@ -130,13 +136,44 @@ fun NotificationsScreen(
         matchesQuery && matchesFilter
     }
     var eventDialogId by remember { mutableStateOf<String?>(null) }
+    val dayFormatter = rememberDateFormatter(R.string.date_format_month_day)
     val nextText = when {
         !settings.remind -> stringResource(R.string.notify_off_summary)
         next == null -> stringResource(R.string.notify_none)
-        else -> rememberDateFormatter(R.string.date_format_full)
-            .format(next.at.atZone(ZoneId.systemDefault())) + " " +
+        else -> dayFormatter.format(next.at.atZone(ZoneId.systemDefault())) + " " +
             timeText(minutesOf(next))
     }
+    val nextSub = if (settings.remind && next != null) {
+        val event = next.event
+        val time = event.time?.let { timeText(it.hour * 60 + it.minute) }
+            ?: stringResource(R.string.field_all_day)
+        event.title + " · " + time
+    } else {
+        null
+    }
+    val permissionValue = stringResource(
+        when {
+            granted -> R.string.notify_granted
+            permissionMissing -> R.string.notify_not_granted
+            // The permission is there; the system's own switch is off.
+            else -> R.string.notify_blocked
+        }
+    )
+    val permissionText = stringResource(
+        R.string.notify_status_pair,
+        stringResource(R.string.notify_permission),
+        permissionValue,
+    )
+    val scheduleText = if (settings.remind && next != null) {
+        stringResource(
+            R.string.notify_status_pair,
+            stringResource(R.string.notify_scheduled),
+            timeText(minutesOf(next)),
+        )
+    } else {
+        stringResource(R.string.notify_not_scheduled)
+    }
+    val customGlobalLead = settings.remindLeadMinutes !in setOf(0, 60, 24 * 60)
 
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -148,207 +185,193 @@ fun NotificationsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Gutter),
+            .verticalScroll(rememberScrollState()),
     ) {
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.settings_notifications),
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.onSurface,
+        ScreenHeader(
+            overline = stringResource(R.string.settings_overline),
+            title = stringResource(R.string.settings_notifications),
+            summary = stringResource(R.string.notify_subtitle),
         )
 
-        Spacer(Modifier.height(16.dp))
-
-        // ---------------------------------------------------------- what will happen
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(CardShape)
-                .background(tintWash())
-                .padding(horizontal = 18.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.notify_next),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = nextText,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Switch(
-                checked = settings.remind,
-                onCheckedChange = { want ->
-                    when {
-                        !want -> onRemind(false)
-                        granted -> onRemind(true)
-                        permissionMissing -> notificationPermission.launch(
-                            Reminders.POST_NOTIFICATIONS
-                        )
-                        // Nothing this app may ask for: the switch is in the system settings,
-                        // and opening it is the only way to make the reminder audible.
-                        else -> Reminders.openNotificationSettings(context)
-                    }
-                },
-            )
-        }
-
-        Spacer(Modifier.height(10.dp))
-
-        // ---------------------------------------------------------- anything in the way
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile(
-                value = stringResource(
-                    when {
-                        granted -> R.string.notify_granted
-                        permissionMissing -> R.string.notify_not_granted
-                        // The permission is there; the system's own switch is off.
-                        else -> R.string.notify_blocked
-                    }
-                ),
-                label = stringResource(R.string.notify_permission),
-                modifier = Modifier.weight(1f),
-            )
-            StatTile(
-                value = if (scheduled) "1" else "0",
-                label = stringResource(R.string.notify_pending),
-                modifier = Modifier.weight(1f),
-            )
-            StatTile(
-                value = stringResource(
-                    if (settings.remind) R.string.notify_on else R.string.notify_off
-                ),
-                label = stringResource(R.string.notify_switch),
-                modifier = Modifier.weight(1f),
-            )
-        }
-
-        // The two ways out of a block, right under the reading that reports it. The right-hand
-        // one changes with the cause: something this app may ask for, or a switch only the
-        // system settings own.
-        Spacer(Modifier.height(2.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(onClick = { refreshKey++ }) {
-                Text(stringResource(R.string.notify_refresh))
-            }
-            Spacer(Modifier.weight(1f))
-            TextButton(
-                onClick = {
-                    if (permissionMissing) {
-                        notificationPermission.launch(Reminders.POST_NOTIFICATIONS)
-                    } else {
-                        Reminders.openNotificationSettings(context)
-                    }
-                },
-                enabled = !granted,
-            ) {
-                Text(
-                    stringResource(
-                        if (permissionMissing) R.string.notify_grant
-                        else R.string.notify_open_settings
-                    )
-                )
-            }
-        }
-
-        if (settings.remind) {
-            Spacer(Modifier.height(10.dp))
-            Column(
+        Column(modifier = Modifier.padding(horizontal = Gutter)) {
+            // ---------------------------------------------------------- what will happen
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(CardShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .hairline(CardShape)
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                    .clip(PanelShape)
+                    .background(scheme.primaryContainer)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(FieldShape)
-                        .clickable { timeDialogOpen = true }
-                        .padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(scheme.surface),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = stringResource(R.string.notify_time_all_day),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = timeText(settings.remindMinutes),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                    BellIcon(
+                        size = 22.dp,
+                        color = scheme.primary,
                     )
                 }
-
-                // The reminder time is only consulted for countdowns that do not name a
-                // time of their own, and a row that looks universal without saying so reads
-                // as a setting that has been ignored.
-                Text(
-                    text = stringResource(R.string.notify_time_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.notify_next),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.onPrimaryContainer.copy(alpha = 0.75f),
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = nextText,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = scheme.onPrimaryContainer,
+                    )
+                    if (nextSub != null) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = nextSub,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onPrimaryContainer.copy(alpha = 0.75f),
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Switch(
+                    checked = settings.remind,
+                    onCheckedChange = { want ->
+                        when {
+                            !want -> onRemind(false)
+                            granted -> onRemind(true)
+                            permissionMissing -> notificationPermission.launch(
+                                Reminders.POST_NOTIFICATIONS
+                            )
+                            // Nothing this app may ask for: the switch is in the system settings,
+                            // and opening it is the only way to make the reminder audible.
+                            else -> Reminders.openNotificationSettings(context)
+                        }
+                    },
                 )
+            }
 
-                Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(10.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                StatusPill(text = permissionText, ok = granted)
+                StatusPill(text = scheduleText, ok = scheduled)
+            }
+
+            // The two ways out of a block, right under the reading that reports it. When the
+            // permission is already there, the system has nothing to fix and the page stays
+            // with the two quiet status pills.
+            if (!granted) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(FieldShape)
-                        .clickable { leadDialogOpen = true }
-                        .padding(vertical = 6.dp),
+                        .padding(top = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    TextButton(onClick = { refreshKey++ }) {
+                        Text(stringResource(R.string.notify_refresh))
+                    }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(
+                        onClick = {
+                            if (permissionMissing) {
+                                notificationPermission.launch(Reminders.POST_NOTIFICATIONS)
+                            } else {
+                                Reminders.openNotificationSettings(context)
+                            }
+                        },
+                    ) {
+                        Text(
+                            stringResource(
+                                if (permissionMissing) R.string.notify_grant
+                                else R.string.notify_open_settings
+                            )
+                        )
+                    }
+                }
+            }
+
+            if (settings.remind) {
+                Spacer(Modifier.height(18.dp))
+                SectionLabel(stringResource(R.string.notify_section_all_day))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(CardShape)
+                        .background(scheme.surfaceContainerHigh)
+                        .hairline(CardShape)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                ) {
+                    NotifyTimeRow(
+                        value = timeText(settings.remindMinutes),
+                        onClick = { timeDialogOpen = true },
+                    )
+                    HorizontalDivider(
+                        color = scheme.outlineVariant.copy(alpha = 0.7f),
+                        thickness = 1.dp,
+                    )
+                    Spacer(Modifier.height(10.dp))
                     Text(
                         text = stringResource(R.string.notify_advance),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = scheme.onSurface,
                     )
+                    Spacer(Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        LeadPill(
+                            label = stringResource(R.string.notify_lead_none),
+                            selected = settings.remindLeadMinutes == 0,
+                            onClick = { onLead(0) },
+                        )
+                        LeadPill(
+                            label = pluralStringResource(R.plurals.notify_lead_hours, 1, 1),
+                            selected = settings.remindLeadMinutes == 60,
+                            onClick = { onLead(60) },
+                        )
+                        LeadPill(
+                            label = pluralStringResource(R.plurals.notify_lead_days, 1, 1),
+                            selected = settings.remindLeadMinutes == 24 * 60,
+                            onClick = { onLead(24 * 60) },
+                        )
+                        LeadPill(
+                            label = stringResource(R.string.notify_custom),
+                            selected = customGlobalLead,
+                            onClick = { leadDialogOpen = true },
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
                     Text(
-                        text = leadText(settings.remindLeadMinutes),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        // The reminder time is only consulted for countdowns that do not name a
+                        // time of their own, and a row that looks universal without saying so reads
+                        // as a setting that has been ignored.
+                        text = stringResource(R.string.notify_time_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
                     )
                 }
             }
-        }
 
-        Spacer(Modifier.height(10.dp))
-
-        // ---------------------------------------------------------- per countdown
-        if (upcoming.isNotEmpty()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(CardShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .hairline(CardShape)
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.notify_events_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(2.dp))
+            // ---------------------------------------------------------- per countdown
+            if (upcoming.isNotEmpty()) {
+                Spacer(Modifier.height(18.dp))
+                SectionLabel(stringResource(R.string.notify_events_title))
                 Text(
                     text = stringResource(R.string.notify_events_hint),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = scheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = eventQuery,
                     onValueChange = { eventQuery = it },
@@ -358,16 +381,14 @@ fun NotificationsScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     ChoicePill(
                         label = stringResource(R.string.notify_filter_all),
                         selected = eventFilter == EventFilter.ALL.name,
                         onClick = { eventFilter = EventFilter.ALL.name },
-                    )
-                    ChoicePill(
-                        label = stringResource(R.string.notify_custom),
-                        selected = eventFilter == EventFilter.CUSTOM.name,
-                        onClick = { eventFilter = EventFilter.CUSTOM.name },
                     )
                     ChoicePill(
                         // "Default" rather than "follow the app setting": a timed countdown
@@ -376,6 +397,11 @@ fun NotificationsScreen(
                         selected = eventFilter == EventFilter.GLOBAL.name,
                         onClick = { eventFilter = EventFilter.GLOBAL.name },
                     )
+                    ChoicePill(
+                        label = stringResource(R.string.notify_custom),
+                        selected = eventFilter == EventFilter.CUSTOM.name,
+                        onClick = { eventFilter = EventFilter.CUSTOM.name },
+                    )
                 }
                 Spacer(Modifier.height(10.dp))
 
@@ -383,64 +409,69 @@ fun NotificationsScreen(
                     Text(
                         text = stringResource(R.string.notify_events_empty),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = scheme.onSurfaceVariant,
                     )
                 } else {
-                    // Three rows high, however many there are: the card is a part of a
-                    // settings page, not a list to fill the screen. The bar beside it says
-                    // how much is below the fold.
-                    val scroll = rememberScrollState()
-                    Row(modifier = Modifier.height(EVENT_VIEWPORT)) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .verticalScroll(scroll),
-                        ) {
-                            shown.forEachIndexed { index, event ->
-                                if (index > 0) {
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                }
-                                EventRow(
-                                    event = event,
-                                    moment = momentText(event, settings),
-                                    onClick = { eventDialogId = event.id },
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(CardShape)
+                            .background(scheme.surfaceContainerHigh)
+                            .hairline(CardShape),
+                    ) {
+                        shown.forEachIndexed { index, event ->
+                            if (index > 0) {
+                                HorizontalDivider(
+                                    color = scheme.outlineVariant.copy(alpha = 0.7f),
+                                    thickness = 1.dp,
+                                    modifier = Modifier.padding(horizontal = 14.dp),
                                 )
                             }
+                            EventRow(
+                                event = event,
+                                onClick = { eventDialogId = event.id },
+                            )
                         }
-                        Spacer(Modifier.width(8.dp))
-                        ScrollIndicator(state = scroll, viewport = EVENT_VIEWPORT)
                     }
                 }
             }
-            Spacer(Modifier.height(10.dp))
+
+            Spacer(Modifier.height(18.dp))
+            // ---------------------------------------------------------- prove it works
+            OutlinedButton(
+                onClick = {
+                    when {
+                        granted -> onTest()
+                        permissionMissing -> notificationPermission.launch(
+                            Reminders.POST_NOTIFICATIONS
+                        )
+                        else -> Reminders.openNotificationSettings(context)
+                    }
+                },
+                shape = PillShape,
+                border = BorderStroke(1.dp, scheme.outlineVariant),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.onSurface),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+            ) {
+                BellIcon(
+                    size = 18.dp,
+                    color = scheme.onSurface,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.notify_test))
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.notify_footnote),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 2.dp),
+            )
+            Spacer(Modifier.height(28.dp))
         }
-
-        // ---------------------------------------------------------- prove it works
-        Button(
-            onClick = {
-                when {
-                    granted -> onTest()
-                    permissionMissing -> notificationPermission.launch(
-                        Reminders.POST_NOTIFICATIONS
-                    )
-                    else -> Reminders.openNotificationSettings(context)
-                }
-            },
-            shape = PillShape,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(R.string.notify_test))
-        }
-
-        Spacer(Modifier.height(10.dp))
-        Text(
-            text = stringResource(R.string.notify_footnote),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 2.dp),
-        )
-
-        Spacer(Modifier.height(28.dp))
     }
 
     val editing = events.firstOrNull { it.id == eventDialogId }
@@ -479,6 +510,108 @@ fun NotificationsScreen(
     }
 }
 
+/** One of the two status capsules under the next-reminder card. */
+@Composable
+private fun StatusPill(
+    text: String,
+    ok: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .clip(PillShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .hairline(PillShape)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (ok) {
+            CheckIcon(
+                size = 14.dp,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.width(5.dp))
+        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+/** A soft selected capsule for the global lead presets. */
+@Composable
+private fun LeadPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = PillShape
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+        color = if (selected) scheme.primary else scheme.onSurfaceVariant,
+        modifier = Modifier
+            .clip(shape)
+            .background(if (selected) scheme.primaryContainer else scheme.surfaceContainerHigh)
+            .then(if (selected) Modifier else Modifier.hairline(shape))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    )
+}
+
+/** The reminder time row: a clock, its two-line explanation and the chosen time. */
+@Composable
+private fun NotifyTimeRow(
+    value: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ClockIcon(
+            size = 22.dp,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.notify_time),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(1.dp))
+            Text(
+                text = stringResource(R.string.notify_time_all_day),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.width(2.dp))
+        ChevronIcon(
+            pointsLeft = false,
+            size = 17.dp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            strokeWidth = 1.7.dp,
+        )
+    }
+}
+
+
 /** Minutes after midnight for the instant a reminder was planned at, in local time. */
 private fun minutesOf(planned: Reminders.Planned): Int {
     val local = planned.at.atZone(ZoneId.systemDefault()).toLocalTime()
@@ -503,34 +636,6 @@ private fun leadText(minutes: Int): String = when {
 /** 780 becomes `13:00`. */
 private fun timeText(minutes: Int): String =
     LocalTime.of(minutes / 60, minutes % 60).format(DateTimeFormatter.ofPattern("HH:mm"))
-
-/**
- * One fact about the reminder, in a small square.
- *
- * A number first and a word under it, so the three tiles read as a row of readings rather than
- * as three sentences to parse.
- */
-@Composable
-private fun StatTile(value: String, label: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .clip(FieldShape)
-            .hairline(FieldShape)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-    ) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
 
 /**
  * Picks how early the reminder arrives, in any number of minutes, hours or days.
@@ -662,58 +767,78 @@ private fun TimeDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Uni
     )
 }
 
-/** The moment a countdown's reminder falls, as a date and a time. */
-@Composable
-private fun momentText(event: CountdownEvent, settings: AppSettings): String {
-    val at = Reminders.momentOf(event, settings.remindMinutes, settings.remindLeadMinutes)
-        .atZone(ZoneId.systemDefault())
-    val date = rememberDateFormatter(R.string.date_format_short).format(at)
-    return date + " " + at.format(DateTimeFormatter.ofPattern("HH:mm"))
-}
-
-/** One countdown, with the moment it will be reminded at. */
+/**
+ * One countdown in the reminder list: its colour, its name, the time it counts and the
+ * lead it uses. Its exact moment is already known to the dialog that opens from here; the
+ * row's job is to say which countdown and whether it follows the app or has its own lead.
+ */
 @Composable
 private fun EventRow(
     event: CountdownEvent,
-    moment: String,
     onClick: () -> Unit,
 ) {
+    val allDay = stringResource(R.string.field_all_day)
+    val timeFormatter = rememberDateFormatter(R.string.time_format)
+    val time = event.time?.format(timeFormatter) ?: allDay
+    val tags = event.tags.joinToString(" · ")
+    val meta = if (tags.isEmpty()) time else tags + " · " + time
+    val custom = event.remindLeadMinutes != null
+    val status = when {
+        custom -> leadText(event.remindLeadMinutes)
+        event.time != null -> stringResource(R.string.notify_lead_none)
+        else -> stringResource(R.string.notify_follow_global)
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(eventAccent(event.colorHue)),
+        )
+        Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = event.title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                // "Follow the app setting" only says anything for a countdown without a time
-                // of its own: the app-wide lead never moves a timed one, which lands on time.
-                text = moment + " · " + stringResource(
-                    when {
-                        event.remindLeadMinutes != null -> R.string.notify_custom
-                        event.time != null -> R.string.notify_lead_none
-                        else -> R.string.notify_follow_global
-                    }
-                ),
+                text = meta,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
             )
         }
         Spacer(Modifier.width(8.dp))
-        Text(
-            text = "\u203A",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        EventStatusPill(text = status, custom = custom)
     }
+}
+
+@Composable
+private fun EventStatusPill(text: String, custom: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = if (custom) FontWeight.SemiBold else FontWeight.Medium,
+        color = if (custom) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(PillShape)
+            .background(if (custom) scheme.primaryContainer else scheme.surfaceContainerHigh)
+            .then(if (custom) Modifier else Modifier.hairline(PillShape))
+            .padding(horizontal = 9.dp, vertical = 5.dp),
+    )
 }
 
 /**
@@ -813,45 +938,5 @@ private fun EventLeadDialog(
         },
     )
 }
-/** How much of the per-countdown list is visible: three rows. */
-private val EVENT_VIEWPORT = 66.dp * 3
-
 /** Which countdowns the per-event list is narrowed to. */
 private enum class EventFilter { ALL, CUSTOM, GLOBAL }
-
-/**
- * A scroll bar for [state].
- *
- * Drawn rather than taken from the platform: the bar Android offers on a scrollable column is
- * invisible until a drag starts, and the point of this one is to say, before anyone touches
- * it, that there are more countdowns below the three on show.
- */
-@Composable
-private fun ScrollIndicator(state: ScrollState, viewport: Dp) {
-    // Drawn rather than laid out: the thumb's position is read inside the draw phase, so a
-    // scroll does not recompose the page it belongs to.
-    val track = MaterialTheme.colorScheme.outlineVariant
-    val thumb = MaterialTheme.colorScheme.primary
-    Box(
-        modifier = Modifier
-            .width(3.dp)
-            .height(viewport)
-            .drawBehind {
-                val corner = CornerRadius(size.width / 2f)
-                drawRoundRect(color = track, cornerRadius = corner)
-                val max = state.maxValue
-                if (max > 0) {
-                    val visible = size.height
-                    val ratio = visible / (visible + max)
-                    val thumbHeight = (visible * ratio).coerceAtLeast(visible * 0.15f)
-                    val top = (visible - thumbHeight) * (state.value.toFloat() / max)
-                    drawRoundRect(
-                        color = thumb,
-                        topLeft = Offset(0f, top),
-                        size = Size(size.width, thumbHeight),
-                        cornerRadius = corner,
-                    )
-                }
-            },
-    )
-}

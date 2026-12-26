@@ -1,6 +1,7 @@
 package io.github.zzpby.tickcount.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -86,9 +88,18 @@ fun HueSlider(
                 .offset(x = span * (normalized / 360f))
                 .size(THUMB_SIZE)
                 .clip(CircleShape)
-                .background(Color.hsl(normalized, 0.85f, 0.50f))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
                 .semantics { contentDescription = description },
-        )
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(Color.hsl(normalized, 0.85f, 0.50f))
+            )
+        }
     }
 }
 

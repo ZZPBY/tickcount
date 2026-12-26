@@ -11,42 +11,59 @@ see how long is left — or how long it has been.
 **About 2 MB · Fully offline · No ads · No account · Open source**
 
 <p align="center">
-  <img src="docs/screenshot-home.png" width="200" alt="Home: days left for each countdown, the past below" />
-  <img src="docs/screenshot-calendar.png" width="200" alt="The calendar and that day's countdowns" />
-  <img src="docs/screenshot-widgets.png" width="240" alt="The three home-screen widgets: single (automatic and manual) and the list" />
+  <img src="docs/screenshot-home.png" width="200" alt="Home: the focus card and the countdown list" />
+  <img src="docs/screenshot-calendar.png" width="200" alt="Calendar: the selected day header and that day's countdowns" />
+  <img src="docs/screenshot-widgets.png" width="200" alt="Home-screen widget settings: previews of the single and list widgets" />
 </p>
 
 ## Features
 
 - **Three screens** — Home, Calendar and Settings, one tap apart at the foot of the window.
-- **Countdown list** — one card each: the days left set large, with the name, tags and date;
-  what has gone by sits at the bottom.
+- **Focus card** — the first entry in the current order sits at the top as a hero: days left,
+  name, date, lunar date and tags. It takes the first row of the list so the same countdown is
+  never shown twice.
+- **Countdown list** — one card each: the days set in a serif face, with the name, tags and
+  date; what has gone by sits at the bottom, and the list can be narrowed to the next 7 days
+  or one tag.
+- **Search** — the magnifier at the top right opens a full-screen search by name, date or
+  time; opening a countdown leaves the list where it was.
 - **Exact minute** — a countdown is either all day, or set to a time of day.
 - **Yearly repeats** — a birthday or an anniversary is set once; the list, the calendar and
   the reminders all count to the day it next comes round.
 - **Pinning and sorting** — pinned entries lead the list; sort by date or by when added, and
   the choice is remembered.
-- **Search and filters** — by name, date or time, or narrow the list to the next 7 days or
-  one tag.
-- **Tags and colours** — as many tags as you like, and a colour mixed on a hue strip; unset,
-  it takes the theme's colour.
-- **Countdown screen** — the full years-to-seconds breakdown, plus the pin switch, date, time,
-  note and tags.
+- **Tags and colours** — as many tags as you like; choose a preset swatch (or a custom hue),
+  and an unset colour takes the theme's colour.
+- **Countdown screen** — six clock cells for years, months, days, hours, minutes and seconds,
+  using the same split and dash placeholders; Pin and Edit sit at the foot, Delete is in the
+  more menu at the top and asks first, and the note is still shown only here.
+- **Editor** — a live preview at the top, sections for basics, marks and more options; name,
+  note, tags, date, time, lunar date, colour, repeats and adding several at once all remain,
+  with Save anchored at the bottom.
 - **Notes** — each countdown can carry a note, shown only on its own detail page; the list,
   the calendar, the widgets and the search never show it.
-- **Calendar** — up to three dots on a busy day; tap a day to list its countdowns, tap the
-  month title to jump months.
+- **Calendar** — an accent ring marks today, a filled circle marks the selection and
+  event-coloured dots sit under the days; the day header shows the weekday, lunar date and
+  days left, Add follows the date, and the magnifier opens the shared search.
 - **Long-press a card** — pin, edit or delete it, with a confirmation before a delete.
 - **Adding several at once** — give a gap and a count, and a run of countdowns is added
   together.
 - **Home-screen widgets** — a single countdown ticking to the second, either following the
   next countdown by itself or picking any of them from a list, plus a list of what is
-  coming; all fit their size, with a light, dark or system panel.
-- **Notifications** — the reminder time and the lead apply to all-day countdowns only, and any
-  single countdown can set a lead of its own; a test notification is one tap away.
+  coming; Settings shows a Compose preview of both shapes, and the panel can be light, dark
+  or follow the system.
+- **Notifications** — the next reminder and its switch at the top; two status capsules for
+  permission and scheduling; the all-day reminder time and lead presets (on time, 1 hour,
+  1 day, custom); per-countdown rows carry their state, and a test notification is available.
 - **Lunar dates** — pick a day on the lunar calendar (1900–2100, leap months included).
-- **Appearance** — large rounded cards with a hairline outline, the day count far larger than
-  the rest; six themes or a hue of your own.
+- **Appearance** — a live preview, six theme cards, an always-visible custom hue strip and
+  the surface levels; the theme runs through the app while the widget panels stay separate.
+- **Settings** — a preview of the current theme, and each row says its value (notification
+  time, theme, widget styles, countdown count, version), with soft tinted icon tiles.
+- **Empty state** — an illustration, the first-countdown call to action, a way to pick a day
+  from the calendar, and the offline / zero-permission / no-ads promise.
+- **Data management** — a summary of what is on this device; export is the primary action,
+  import and .ics are the others, and the privacy note closes the page.
 - **Bilingual** — follows the system language, or pick one under Settings.
 - **Backup and restore** — everything to a file and back, with optional AES-256-GCM; also
   .ics for a system calendar.
@@ -89,6 +106,11 @@ a glance how far off a date is:
 | 2 days and 30 seconds | `----y --mo 02d 00h 00m 30s` |
 | 3 years, 4 months, 11 days, 6 hours, 30 minutes and 15 seconds | `0003y 04mo 11d 06h 30m 15s` |
 
+The detail screen lays the same six fields out as six cells: a leading cell that is still all
+zeros shows a single “—”, and the cells after it keep their zero padding. The full six-part
+line above (with the four-character year) stays in the accessibility description, so a screen
+reader still gets the whole countdown.
+
 Years, months and days are counted on the calendar, while hours, minutes and seconds are
 counted as elapsed time, so the day the clocks change for daylight saving still counts as a
 whole day even if it is actually 23 or 25 hours long.
@@ -124,7 +146,9 @@ screen agree. The seconds are driven by the system itself, without waking the ap
 All three take their panel from **Home-screen widgets** under Settings: light, dark, or
 whatever the system is using. The list can also be given a smaller or larger text size; the
 single widgets keep their own, because they already fill their cells with the largest text
-that fits. The same page holds **Manual switching**.
+that fits. The same page holds **Manual switching**, and a small preview at the top shows the
+single and list widgets; changing the panel, the list's text size or manual switching updates
+it at once.
 
 All of them redraw themselves at the turn of the day, when a countdown's moment arrives,
 after a reboot, and after the clock or the time zone is changed, so there is no need to
@@ -197,26 +221,31 @@ app/src/main/java/io/github/zzpby/tickcount/
     ├── TickCountApp.kt          the root: switching between the three screens, back, dialogs
     ├── AppDestinations.kt       the three buttons, and every screen the app can show
     ├── AppBottomBar.kt          the bar at the foot: a floating card with the three buttons
-    ├── SettingsScreen.kt        Settings: the grouped rows, language and backup among them
-    ├── AppTitleBar.kt           the title bar: back, name, action slot
-    ├── HomeScreen.kt            the countdown list
-    ├── CalendarScreen.kt        the month grid, and the chosen day's countdowns
+    ├── SettingsScreen.kt        Settings: a theme preview, rows with their state, language
+    ├── AppTitleBar.kt           the back bar: circular back, short label and action slot
+    ├── HomeScreen.kt            the focus card, filters, countdown list and empty state
+    ├── CalendarScreen.kt        the month grid, the chosen day's date / lunar line / Add
     ├── EventCard.kt             the countdown card, shared by both lists
-    ├── SortButton.kt            the sort pill: choosing how a list is ordered
+    ├── SortButton.kt            the sort pill: the current order on it, tap to change
     ├── SearchField.kt           the search box and its scope control
-    ├── EventDetailScreen.kt     one countdown's own screen
-    ├── EventEditorScreen.kt     new or edit (a whole screen): name, note, tags, date, time,
-    │                            colour, and adding several at once
+    ├── SearchScreen.kt          the full-screen search overlay
+    ├── DateOverline.kt          the date and lunar line over a tab root
+    ├── EventDetailScreen.kt     six clock cells, note, date / time / repeats, pin and edit
+    ├── EventEditorScreen.kt     new or edit (a whole screen): live preview, grouped form,
+    │                            Save anchored at the bottom
     ├── DeleteConfirmDialog.kt   the confirmation before a delete
-    ├── AppearanceScreen.kt      appearance: the theme, the hue strip, and the surface levels
-    ├── WidgetSettingsScreen.kt  the two home-screen widgets: their panel, and the list's text size
-    ├── NotificationsScreen.kt   notifications: the reminder, a lead per countdown, and a test
-    ├── DataScreen.kt            data management: export, import, the optional encryption, and
-    │                            the .ics export
+    ├── AppearanceScreen.kt      live preview, six themes, always-visible hue, surface levels
+    ├── WidgetSettingsScreen.kt  a Compose widget preview, panel, list size, manual switching
+    ├── NotificationsScreen.kt   next reminder, status capsules, lead presets, per-countdown state
+    ├── DataScreen.kt            local summary, export / import / .ics, and privacy
     ├── ChangelogScreen.kt       the changelog, taken from `更新日志.txt` in the repository
     ├── ProjectIntroScreen.kt    the introduction, taken from this file
     ├── calendar/                the hand-drawn month grid and the month picker
-    ├── components/              the choice pills, Canvas icons (the search one too), the hue strip, the Markdown renderer, localised formats
+    ├── components/              shared controls, Canvas icons, the hue strip, Markdown and localised formats
+    │   ├── ScreenHeader.kt      a tab root's overline, title, summary and actions
+    │   ├── EmptyIllustration.kt the empty-state drawing
+    │   ├── LineIcons.kt         the second set of hand-drawn line icons (bell, clock, moon…)
+    │   └── Controls.kt          the circular icon button
     ├── notify/                  reminders: scheduling the inexact alarm, the receiver, and the
     │                            restart that puts it back
     ├── widget/                  the three home-screen widgets: drawing, receivers and the picker page

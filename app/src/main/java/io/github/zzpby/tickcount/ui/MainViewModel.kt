@@ -286,11 +286,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Stores a mixed hue. The preset is left alone, because the strip is only on
-     * screen while [ThemePreset.CUSTOM] is already the choice.
+     * Stores a mixed hue and makes it the active theme. The strip is always on
+     * screen now, so dragging it has to be enough to choose the custom paper.
      */
     fun chooseCustomHue(hue: Float) {
-        updateSettings(_settings.value.copy(customHue = hue))
+        updateSettings(_settings.value.copy(preset = ThemePreset.CUSTOM, customHue = hue))
     }
 
     /**

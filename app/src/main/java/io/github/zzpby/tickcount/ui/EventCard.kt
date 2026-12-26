@@ -2,16 +2,13 @@ package io.github.zzpby.tickcount.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,10 +20,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.zzpby.tickcount.R
 import io.github.zzpby.tickcount.domain.CountdownListEntry
 import io.github.zzpby.tickcount.domain.daysFromToday
+import io.github.zzpby.tickcount.ui.components.ChevronIcon
 import io.github.zzpby.tickcount.ui.theme.CardGap
+import io.github.zzpby.tickcount.ui.theme.CardNumberTextStyle
 import io.github.zzpby.tickcount.ui.theme.CardShape
 import io.github.zzpby.tickcount.ui.theme.EVENT_WASH_ALPHA
 import io.github.zzpby.tickcount.ui.theme.PillShape
@@ -39,12 +39,8 @@ import kotlin.math.abs
  * One countdown as a card.
  *
  * The day count is the largest thing on it, in a column of its own on the left, because the
- * number is what the card exists to say: the name only says which countdown it is. Everything
- * else — the date, the time, the tags — is quiet underneath, on one line each, so a list of
- * these can be read by scanning the left column alone.
- *
- * Shared between the home screen and the calendar's day list, which are the same list of the
- * same things seen through two different filters.
+ * number is what the card exists to say; the name only says which countdown it is. The
+ * serif number carries the printed-calendar feel the rest of the redesign is built on.
  */
 @Composable
 fun EventCard(
@@ -61,9 +57,6 @@ fun EventCard(
 ) {
     val event = entry.event
     val scheme = MaterialTheme.colorScheme
-    // Null hue means the countdown has no colour of its own, and the fallback is the theme's
-    // accent — which is what keeps the default card looking deliberate rather than like a
-    // swatch that failed to load.
     val accent = eventAccent(event.colorHue)
 
     Row(
@@ -83,10 +76,8 @@ fun EventCard(
                 }
             )
             .hairline(CardShape)
-            // A long press is the way to the three things a countdown's own screen does
-            // without the trip into it; a tap still opens that screen.
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(start = 13.dp, end = 12.dp, top = 13.dp, bottom = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         DayCount(
@@ -95,19 +86,20 @@ fun EventCard(
             accent = accent,
         )
 
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(14.dp))
 
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // A pinned countdown says so on the card; otherwise the only sign of it is
-                // that it keeps turning up first, which looks like a bug.
                 if (event.pinned) {
                     PinnedBadge()
                     Spacer(Modifier.width(6.dp))
                 }
                 Text(
                     text = event.title,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 17.sp,
+                        lineHeight = 22.sp,
+                    ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = if (entry.isPast) scheme.onSurfaceVariant else scheme.onSurface,
@@ -117,19 +109,20 @@ fun EventCard(
             Spacer(Modifier.height(2.dp))
             Text(
                 text = detailText,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 12.5.sp,
+                    lineHeight = 17.sp,
+                ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 color = scheme.onSurfaceVariant,
             )
 
-            // The tags get a line of their own rather than sharing one with the date: they
-            // are what someone searches by and what tells two similar countdowns apart.
             if (event.tags.isNotEmpty()) {
                 Spacer(Modifier.height(3.dp))
                 Text(
                     text = event.tags.joinToString("   "),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = accent,
@@ -137,12 +130,13 @@ fun EventCard(
             }
         }
 
-        Spacer(Modifier.width(12.dp))
-        Box(
-            modifier = Modifier
-                .size(9.dp)
-                .clip(CircleShape)
-                .background(accent),
+        Spacer(Modifier.width(8.dp))
+        ChevronIcon(
+            pointsLeft = false,
+            size = 15.dp,
+            color = scheme.onSurfaceVariant,
+            strokeWidth = 1.7.dp,
+            modifier = Modifier.padding(top = 2.dp),
         )
     }
 }
@@ -159,7 +153,7 @@ private fun DayCount(days: Long, isPast: Boolean, accent: Color) {
     val scheme = MaterialTheme.colorScheme
 
     Column(
-        modifier = Modifier.width(70.dp),
+        modifier = Modifier.width(68.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         when (days) {
@@ -176,7 +170,15 @@ private fun DayCount(days: Long, isPast: Boolean, accent: Color) {
                 )
                 Text(
                     text = abs(days).toString(),
-                    style = MaterialTheme.typography.displaySmall,
+                    style = CardNumberTextStyle.copy(
+                        // Long gaps still fit the column without the number climbing out of
+                        // the card; the common one- and two-digit cases keep their size.
+                        fontSize = when {
+                            abs(days) >= 1000L -> 24.sp
+                            abs(days) >= 100L -> 30.sp
+                            else -> 40.sp
+                        },
+                    ),
                     color = if (isPast) scheme.onSurfaceVariant else accent,
                 )
                 Text(
@@ -196,7 +198,13 @@ private fun DayCount(days: Long, isPast: Boolean, accent: Color) {
 private fun CountWord(text: String, color: Color) {
     Text(
         text = text,
-        style = MaterialTheme.typography.headlineMedium,
+        // English words such as "Yesterday" are much longer than a day number, so the
+        // word states use the title size rather than the display size.
+        style = MaterialTheme.typography.titleSmall.copy(
+            fontSize = 13.sp,
+            lineHeight = 17.sp,
+            fontWeight = FontWeight.SemiBold,
+        ),
         color = color,
     )
 }

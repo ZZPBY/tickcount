@@ -40,8 +40,6 @@
     <string name="countdown_line_format">%1$s年%2$s月%3$s日 %4$s时%5$s分%6$s秒</string>
 
     <!-- 编辑对话框 -->
-    <string name="dialog_new_title">新建倒数日</string>
-    <string name="dialog_edit_title">编辑倒数日</string>
     <string name="dialog_pick_month_title">跳转到</string>
     <string name="field_name">名称</string>
     <string name="field_name_hint">生日、考试、旅行…</string>
@@ -57,7 +55,6 @@
     <string name="field_exact_minute">精确到分钟</string>
     <string name="field_repeats">每年重复</string>
     <string name="field_repeats_hint">生日、纪念日这类每年都会回来的日子。</string>
-    <string name="detail_repeats_suffix">" · 每年"</string>
     <string name="field_color">自定义颜色</string>
     <string name="field_lunar">农历日期</string>
     <string name="lunar_unset">未设置</string>
@@ -90,7 +87,6 @@
     </plurals>
     <string name="action_add">添加</string>
     <string name="label_pinned">置顶</string>
-    <string name="dialog_clear_hint">清空名称将删除这个倒数日。</string>
 
     <!--
       点按钮删除前的确认。清空名称不在此列：那是看得见的编辑动作，不是误触，
@@ -100,7 +96,6 @@
     <string name="dialog_delete_message">「%1$s」将被删除，且无法恢复。</string>
 
     <!-- 日期格式 -->
-    <string name="month_year_format">yyyy年M月</string>
     <string name="date_format_full">yyyy年M月d日 EEEE</string>
     <string name="date_format_short">yyyy年M月d日</string>
     <!-- 一行文字后面接一个时刻：主页卡片是「日期 时间」，小组件那行是「明天 09:30」 -->
@@ -113,17 +108,12 @@
     <string name="tab_settings">设置</string>
     <string name="settings_language">语言</string>
     <!-- 设置页的三组标题 -->
-    <string name="settings_group_more">更多</string>
-    <string name="settings_group_general">常规</string>
     <string name="settings_group_about">关于</string>
     <string name="settings_changelog">更新日志</string>
     <string name="settings_data">数据管理</string>
     <string name="data_export">导出备份</string>
-    <string name="data_export_body">把所有倒数日，以及外观、排序和语言设置，写进一个你指定的文件。</string>
     <string name="data_import">导入备份</string>
-    <string name="data_import_body">读回一个备份文件，内容可以合并进来，也可以直接覆盖现有数据。</string>
     <string name="data_export_ics">导出日历文件</string>
-    <string name="data_export_ics_body">把倒数日写成 .ics 文件，可以导入手机自带的日历；应用自己的设置不包含在内。</string>
     <string name="data_ics_exported">日历文件已写好。</string>
     <string name="data_encrypt">用密码加密</string>
     <string name="data_password">密码</string>
@@ -166,10 +156,7 @@
     <string name="theme_rose">玫瑰</string>
     <string name="theme_custom">自定义</string>
     <string name="appearance_presets">主题色</string>
-    <string name="settings_notifications">通知与提示</string>
-    <string name="notify_switch">提醒</string>
-    <string name="notify_on">已开</string>
-    <string name="notify_off">已关</string>
+    <string name="settings_notifications">通知与提醒</string>
     <string name="notify_off_summary">提醒已关闭</string>
     <string name="notify_grant">授予权限</string>
     <string name="notify_time">提醒时间</string>
@@ -206,18 +193,16 @@
     <!-- 权限给了，但系统设置里把这个应用的通知关掉了 -->
     <string name="notify_blocked">系统已关闭</string>
     <string name="notify_open_settings">打开通知设置</string>
-    <string name="notify_pending">待调度</string>
-    <string name="notify_next">下一条提醒</string>
+    <string name="notify_next">下一次提醒</string>
     <string name="notify_none">暂无</string>
     <string name="notify_refresh">刷新状态</string>
-    <string name="notify_test">测试通知</string>
+    <string name="notify_test">发送测试通知</string>
     <string name="notify_test_body">这是一条测试通知，能收到就说明权限和通道都没问题。</string>
     <string name="notify_footnote">提醒使用允许待机的非精确调度。若提醒延迟，请检查系统的电池优化、自启动和后台运行限制；不同厂商的限制可能不同。</string>
     <string name="notify_channel">倒数日提醒</string>
     <string name="notify_channel_description">倒数日当天的提醒</string>
     <string name="notify_today">就是今天</string>
     <string name="notify_later">就是这一天（%1$s）</string>
-    <string name="appearance_custom_hue">拖动选择色相</string>
     <string name="appearance_custom_hint">拖的时候整个应用会立刻换色，这个画面就是预览。</string>
     <string name="appearance_surfaces">各层深浅</string>
     <string name="appearance_background">页面底色</string>
@@ -229,14 +214,14 @@
     <string name="appearance_widget_light">浅色</string>
     <string name="appearance_widget_dark">深色</string>
     <string name="appearance_widget_system">跟随系统</string>
-    <string name="appearance_widget_text_size">字号</string>
+    <string name="appearance_widget_text_size">清单字号</string>
     <string name="appearance_widget_text_small">小</string>
     <string name="appearance_widget_text_standard">标准</string>
     <string name="appearance_widget_text_large">大</string>
     <string name="appearance_widget_note">单个组件会用能放下的最大字号填满自己的格子；上面的字号只作用于清单组件。</string>
     <string name="appearance_widget_manual_switch">手动切换</string>
     <string name="appearance_widget_manual_switch_note">在手动组件角落显示 ⇄。关掉后 ⇄ 隐藏，点组件只打开它当前显示的那条倒数日。</string>
-    <string name="home_empty">还没有要数的日子。\n点右上角的 + 新建一个。</string>
+    <string name="home_empty">新建第一条倒数日。它会留在首页，日子越近，数字越小。</string>
     <string name="home_no_matches">没有匹配「%1$s」的倒数日。</string>
     <string name="home_nothing_filtered">没有符合筛选的日子。</string>
     <string name="home_past_section">已过去</string>
@@ -247,7 +232,7 @@
     </plurals>
     <string name="reminder_dismiss">关闭</string>
     <string name="guide_title">先说三件事</string>
-    <string name="guide_body">点右上角的 + 新建一个倒数日。\n\n列表上方是搜索，下面那行胶囊可以只看「7 天内」或按标签筛。\n\n展开侧边栏查看更多功能。</string>
+    <string name="guide_body">点右上角的 + 新建一个倒数日。\n\n最近的那条会在顶部的大卡片里。点放大镜可以搜索；下面那行胶囊可以只看「7 天内」或某个标签。\n\n底部三个入口切换首页、日历和设置。</string>
     <string name="guide_ok">知道了</string>
     <string name="filter_next_7">7 天内</string>
     <!-- 主页标题下面那行：还有几个日子在等 -->
@@ -257,17 +242,13 @@
     <plurals name="home_summary_past">
         <item quantity="other">这 %1$d 个日子都已经过去</item>
     </plurals>
-    <!-- 接在 home_summary 后面：其中几个在今年 -->
-    <plurals name="home_this_year">
-        <item quantity="other">今年还有 %1$d 个</item>
-    </plurals>
     <!-- 卡片上数字的三段：上标 / 数字 / 下注。中文读作「还有 8 天」 -->
     <string name="card_caption_future">还有</string>
     <string name="card_caption_past">已经</string>
     <string name="card_unit_future">天</string>
     <string name="card_unit_past">天</string>
-    <string name="calendar_pick_a_day">点一天，看那天的倒数日。</string>
-    <string name="calendar_day_empty">这一天还没有倒数日。\n点右上角的 + 新建一个。</string>
+    <string name="calendar_pick_a_day">点一天，看看那天有什么。</string>
+    <string name="calendar_day_empty">这一天还没有倒数日。\n点日期旁的「添加」新建一个。</string>
     <string name="intro_github_title">Github 项目地址</string>
     <string name="intro_copied">已复制</string>
     <string name="intro_go">跳转</string>
@@ -328,4 +309,126 @@
     <string name="widget_preview_name_third">旅行</string>
     <string name="widget_preview_days_third">还有 21天</string>
     <string name="widget_preview_date">2026年10月16日 星期五</string>
+
+    <!-- 2026.12 纸间时序改版 -->
+    <string name="settings_overline">设置</string>
+    <string name="countdown_word">倒数日</string>
+    <string name="detail_title">详情</string>
+    <string name="action_more">更多</string>
+    <string name="date_format_day">M月d日 EEE</string>
+    <string name="filter_all">全部</string>
+    <string name="sort_short_nearest">最近</string>
+    <string name="sort_short_farthest">最远</string>
+    <string name="sort_short_added">最新</string>
+    <string name="home_empty_title">把重要的日子，留在这里</string>
+    <string name="home_empty_cta">新建第一条倒数日</string>
+    <string name="home_empty_calendar">或从日历里挑一天</string>
+    <string name="home_empty_trust">纯离线 · 零权限 · 无广告</string>
+    <string name="home_empty_sub">从今天开始数。</string>
+    <string name="empty_art_tag_one">值得期待</string>
+    <string name="empty_art_tag_two">从一天开始</string>
+    <string name="sample_days_left">还有 5 天</string>
+
+    <string name="detail_unit_year">年</string>
+    <string name="detail_unit_month">月</string>
+    <string name="detail_unit_day">日</string>
+    <string name="detail_unit_hour">时</string>
+    <string name="detail_unit_minute">分</string>
+    <string name="detail_unit_second">秒</string>
+    <string name="detail_repeats_label">重复</string>
+    <string name="detail_repeats_yes">每年</string>
+    <string name="detail_repeats_no">不重复</string>
+
+    <string name="editor_new">新建</string>
+    <string name="editor_edit">编辑</string>
+    <string name="editor_subtitle">先给它起个名字，再挑一天。</string>
+    <string name="editor_preview">实时预览</string>
+    <string name="editor_section_marks">标记</string>
+    <string name="editor_more_options">更多选项</string>
+    <string name="editor_untitled">未命名</string>
+    <string name="field_color_label">颜色</string>
+    <string name="field_color_default">主题色</string>
+    <string name="action_add_n">添加 %1$d 条</string>
+
+    <string name="settings_group_common">常用</string>
+    <string name="settings_group_data">数据</string>
+    <string name="settings_theme_current">当前主题</string>
+    <plurals name="settings_widget_count">
+        <item quantity="other">%1$d 个样式</item>
+    </plurals>
+    <plurals name="settings_data_count">
+        <item quantity="other">%1$d 条</item>
+    </plurals>
+    <plurals name="home_past_count">
+        <item quantity="other">%1$d 个已过去</item>
+    </plurals>
+
+    <string name="appearance_subtitle">选一套属于你的纸色。</string>
+    <string name="appearance_live_preview">实时预览</string>
+
+    <string name="notify_subtitle">让重要的一天，准时被想起。</string>
+    <string name="notify_scheduled">已排期</string>
+    <string name="notify_not_scheduled">未排期</string>
+
+    <string name="data_subtitle">一切只在这台设备上。</string>
+    <string name="data_local_title">本机数据</string>
+    <plurals name="data_local_count">
+        <item quantity="other">%1$d 条倒数日</item>
+    </plurals>
+    <plurals name="data_local_tags">
+        <item quantity="other">%1$d 个标签</item>
+    </plurals>
+    <plurals name="data_local_yearly">
+        <item quantity="other">%1$d 条每年重复</item>
+    </plurals>
+    <string name="data_section_backup">备份与恢复</string>
+    <string name="data_section_privacy">隐私</string>
+    <string name="data_summary_export">JSON 文件 · 可加密码 · 由你选保存位置</string>
+    <string name="data_summary_import">从文件读回 · 可合并或覆盖</string>
+    <string name="data_summary_ics">.ics · 导入手机自带日历</string>
+    <string name="data_privacy_title">纯离线，零权限</string>
+    <string name="data_privacy_body">不联网、无账号、无统计。数据只保存在本机，备份写到哪里由你决定。</string>
+    <string name="widgets_preview_single">单个 · 自动 / 手动</string>
+    <string name="widgets_preview_list">清单 · 最多四行</string>
+    <string name="widgets_add_title">把组件放到桌面</string>
+    <string name="widgets_add_hint">长按桌面空白处 → 小工具 → TickCount</string>
+    <string name="reminder_two">%1$s、%2$s</string>
+    <string name="search_placeholder">搜索名称、日期或时间</string>
+    <string name="settings_subtitle">外观、提醒与数据，都在这里。</string>
+    <string name="month_label_format">M月</string>
+    <string name="action_previous_month">上个月</string>
+    <string name="action_next_month">下个月</string>
+    <string name="action_pin">置顶</string>
+    <string name="detail_footnote">长按首页的卡片，也可以编辑、置顶或删除。</string>
+    <string name="editor_section_basic">基本信息</string>
+    <string name="field_lunar_hint">按农历挑一天，含闰月。</string>
+    <string name="field_batch_summary">按间隔天数，一次添几条。</string>
+    <string name="color_red">红</string>
+    <string name="color_gold">金</string>
+    <string name="color_green">绿</string>
+    <string name="color_blue">蓝</string>
+    <string name="color_purple">紫</string>
+    <string name="color_rose">玫瑰</string>
+    <string name="settings_notify_on">已开启 · 每天 %1$s</string>
+    <string name="settings_appearance_sub">主题、纸色与自定义色相</string>
+    <string name="settings_widgets_sub">单个自动 / 手动，和清单</string>
+    <string name="settings_data_sub">备份、恢复和 .ics 导出</string>
+    <string name="settings_footer">TickCount %1$s · MIT License</string>
+    <string name="theme_white_sub">白纸底 · 墨黑</string>
+    <string name="theme_black_sub">深夜底 · 暖字</string>
+    <string name="theme_teal_sub">暖纸底 · 松墨绿</string>
+    <string name="theme_mist_sub">暖纸底 · 雾蓝</string>
+    <string name="theme_amber_sub">暖纸底 · 暖橙</string>
+    <string name="theme_rose_sub">暖纸底 · 玫瑰</string>
+    <string name="theme_custom_sub">暖纸底 · 自定义色相</string>
+    <string name="appearance_custom_tune">拖动微调</string>
+    <string name="appearance_background_hint">暖纸</string>
+    <string name="appearance_panel_hint">略深一层</string>
+    <string name="appearance_card_hint">最亮一层</string>
+    <string name="appearance_theme_sync_note">主题会同步到首页、日历、详情与设置。桌面小组件在单独的页面里设置。</string>
+    <string name="appearance_custom_title">自定义色相</string>
+    <string name="notify_status_pair">%1$s %2$s</string>
+    <string name="notify_section_all_day">全天倒数日</string>
+    <string name="date_format_month_day">M月d日</string>
+    <string name="widget_preview_date_short">10月16日 · 周五</string>
 </resources>

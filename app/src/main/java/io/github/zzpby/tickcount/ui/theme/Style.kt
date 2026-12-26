@@ -17,8 +17,11 @@ import androidx.compose.ui.unit.dp
  */
 val CardShape = RoundedCornerShape(26.dp)
 val PanelShape = RoundedCornerShape(30.dp)
+val HeroShape = RoundedCornerShape(32.dp)
 val FieldShape = RoundedCornerShape(18.dp)
 val PillShape = RoundedCornerShape(50)
+val DockShape = RoundedCornerShape(28.dp)
+val IconTileShape = RoundedCornerShape(14.dp)
 
 /** The horizontal margin every screen shares, so their contents line up down the page. */
 val Gutter = 20.dp

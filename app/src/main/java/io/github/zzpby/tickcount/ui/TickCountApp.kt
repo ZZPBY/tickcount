@@ -17,7 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -49,7 +50,8 @@ import io.github.zzpby.tickcount.notify.Reminders
 import io.github.zzpby.tickcount.domain.countdownList
 import io.github.zzpby.tickcount.domain.resolvedOn
 import io.github.zzpby.tickcount.ui.calendar.MonthYearPickerDialog
-import io.github.zzpby.tickcount.ui.components.PlusIcon
+import io.github.zzpby.tickcount.ui.components.MoreIcon
+import io.github.zzpby.tickcount.ui.components.RoundIconButton
 import io.github.zzpby.tickcount.ui.components.rememberDateFormatter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -81,10 +83,12 @@ fun TickCountApp(
     var screenName by rememberSaveable { mutableStateOf(AppScreen.HOME.name) }
     var detailId by rememberSaveable { mutableStateOf<String?>(null) }
     var monthPickerOpen by rememberSaveable { mutableStateOf(false) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
     var calendarEpochDay by rememberSaveable { mutableLongStateOf(NO_DAY) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
     var languageOpen by rememberSaveable { mutableStateOf(false) }
     var actionsForId by rememberSaveable { mutableStateOf<String?>(null) }
+    var detailMoreOpen by rememberSaveable { mutableStateOf(false) }
 
     // The batch the editor handed over, waiting on one more question before it is added.
     // Held here rather than in the editor because the editor closes first: the confirmation
@@ -93,16 +97,12 @@ fun TickCountApp(
     // with the question on screen is a question worth asking again from the start.
     var pendingBatch by remember { mutableStateOf<List<CountdownEvent>?>(null) }
 
-    // Held here rather than in the screens so that opening a countdown and coming
-    // back leaves the search as it was. The calendar keeps its own, because it is
-    // searching a different list.
+    // Held here rather than in the screen so that opening a countdown and coming back
+    // leaves the search as it was. Home and Calendar now share one global search overlay.
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var searchScopeName by rememberSaveable { mutableStateOf(SearchScope.NAME.name) }
-    var calendarQuery by rememberSaveable { mutableStateOf("") }
-    var calendarScopeName by rememberSaveable { mutableStateOf(SearchScope.NAME.name) }
 
     val searchScope = remember(searchScopeName) { searchScopeName.toScope() }
-    val calendarScope = remember(calendarScopeName) { calendarScopeName.toScope() }
 
     // The editor is described by what it was opened for, not by a copy of the
     // countdown: an id for an existing one, or a day for a new one.
@@ -120,7 +120,12 @@ fun TickCountApp(
     // in each list that reads this map.
     val byDate = remember(events, today) { events.resolvedOn(today).groupBy { it.date } }
     val detailEvent = viewModel.event(detailId)?.resolvedOn(today)
+    // With nothing selected, the calendar opens on today so the day header and its list are
+    // there straight away. Tapping another day then stores that choice as before.
     val calendarDate = calendarEpochDay.takeIf { it != NO_DAY }?.let(LocalDate::ofEpochDay)
+        ?: today
+    val tagCount = remember(events) { events.flatMap { it.tags }.distinct().size }
+    val yearlyCount = events.count { it.repeatsYearly }
 
     // A new countdown's id is random, so it has to be minted once per editing
     // session rather than on every recomposition.
@@ -154,6 +159,7 @@ fun TickCountApp(
         openRequests.collect { id ->
             if (viewModel.event(id) != null) {
                 screenName = AppScreen.HOME.name
+                searchOpen = false
                 detailId = id
             }
         }
@@ -164,11 +170,12 @@ fun TickCountApp(
     // up exactly one level: out of a dialog-like screen first, then from a settings screen
     // to the settings list, then home from any of the three.
     BackHandler(
-        enabled = editorOpen || detailId != null || screen != AppScreen.HOME
+        enabled = editorOpen || detailId != null || searchOpen || screen != AppScreen.HOME
     ) {
         when {
             editorOpen -> editorOpen = false
             detailId != null -> detailId = null
+            searchOpen -> searchOpen = false
             screen.isUnderSettings -> screenName = AppScreen.SETTINGS.name
             else -> screenName = AppScreen.HOME.name
         }
@@ -179,12 +186,12 @@ fun TickCountApp(
 
     Scaffold(
         topBar = {
-            // The home screen sets its own title in the content, and its add button now
-            // sits beside that title. A bar there would be an empty 56dp strip above the
-            // list, so the screen starts as soon as the system bars allow instead.
-            val homeOwnsTheTop =
-                screen == AppScreen.HOME && !editorOpen && detailEvent == null
-            if (homeOwnsTheTop) {
+            // Home, Calendar and Settings set their names large in the content, and the
+            // search overlay draws its own way back. A bar there would be an empty strip.
+            val contentOwnsTheTop = !editorOpen && detailEvent == null &&
+                (searchOpen || screen == AppScreen.HOME ||
+                    screen == AppScreen.CALENDAR || screen == AppScreen.SETTINGS)
+            if (contentOwnsTheTop) {
                 Spacer(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -196,17 +203,14 @@ fun TickCountApp(
                 )
             } else {
                 AppTitleBar(
-                    // The home screen keeps its name for the screen itself, where it is set
-                    // at display size: the bar there is only a place to put the buttons.
                     title = when {
-                        editorOpen -> stringResource(
-                            if (editorIsNew) R.string.dialog_new_title else R.string.dialog_edit_title
-                        )
-                        detailEvent != null -> detailEvent.title
-                        // These set their own name large in the content, so the bar keeps
-                        // only the buttons.
-                        screen == AppScreen.SETTINGS ||
-                            screen == AppScreen.REMINDERS -> null
+                        editorOpen -> null
+                        detailEvent != null -> stringResource(R.string.detail_title)
+                        // These set their own name large in the content too.
+                        screen == AppScreen.REMINDERS ||
+                            screen == AppScreen.APPEARANCE ||
+                            screen == AppScreen.WIDGETS ||
+                            screen == AppScreen.DATA -> null
                         else -> stringResource(screen.labelRes)
                     },
                     // The editor and a countdown's own page are steps into something, and the
@@ -228,21 +232,51 @@ fun TickCountApp(
                     modifier = Modifier.padding(horizontal = 12.dp),
                 ) {
                     when {
-                        // The editor saves from its own header row: it is a whole screen now,
-                        // and the slot here belongs to one action over a list.
-                        editorOpen -> Unit
-
-                        detailEvent != null -> TextButton(onClick = { startEditEvent(detailEvent.id) }) {
-                            Text(stringResource(R.string.action_edit))
-                        }
-
-                        // On the calendar the plus belongs to the chosen day, and
-                        // there is nothing to add to until one is chosen.
-                        screen == AppScreen.CALENDAR -> {
-                            if (calendarDate != null) {
-                                IconButton(onClick = { startNewEvent(calendarDate) }) { PlusIcon() }
+                        // The editor saves from its bottom bar; delete is the one thing
+                        // that belongs at the top, and only for a countdown that exists.
+                        editorOpen -> {
+                            val editing = editorEvent
+                            if (!editorIsNew && editing != null) {
+                                TextButton(
+                                    onClick = {
+                                        editorOpen = false
+                                        pendingDeleteId = editing.id
+                                    }
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.action_delete),
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                }
                             }
                         }
+
+                        detailEvent != null -> Box {
+                            RoundIconButton(
+                                onClick = { detailMoreOpen = true },
+                                contentDescription = stringResource(R.string.action_more),
+                                visualSize = 38.dp,
+                            ) {
+                                MoreIcon(
+                                    size = 19.dp,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = detailMoreOpen,
+                                onDismissRequest = { detailMoreOpen = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_delete)) },
+                                    onClick = {
+                                        detailMoreOpen = false
+                                        pendingDeleteId = detailEvent.id
+                                    },
+                                )
+                            }
+                        }
+
+                        else -> Unit
                     }
                 }
             }
@@ -251,7 +285,7 @@ fun TickCountApp(
             // The editor and a countdown's own page are opened from a tab and closed
             // again, so the bar stays out of their way; every other screen is one of the
             // three, and the bar is how you leave it.
-            if (!editorOpen && detailEvent == null) {
+            if (!editorOpen && detailEvent == null && !searchOpen) {
                 AppBottomBar(
                     current = screen.tab,
                     onSelect = { tab ->
@@ -278,6 +312,7 @@ fun TickCountApp(
                 editorOpen && editorEvent != null -> EventEditorScreen(
                     initial = editorEvent,
                     isNew = editorIsNew,
+                    now = now,
                     onSave = { edited ->
                         viewModel.saveEvent(edited)
                         editorOpen = false
@@ -286,33 +321,40 @@ fun TickCountApp(
                         editorOpen = false
                         pendingBatch = batch
                     },
-                    // Editing is the only way in with a delete: a countdown that does not
-                    // exist yet has nothing to delete. The editor steps aside first, the
-                    // same way it did while it was a dialog: the confirmation is the next
-                    // question, and it belongs over the list rather than over the form.
-                    onDelete = editorEvent.takeIf { !editorIsNew }?.let {
-                        {
-                            editorOpen = false
-                            pendingDeleteId = it.id
-                        }
-                    },
-                    onDismiss = { editorOpen = false },
                 )
 
                 detailEvent != null -> EventDetailScreen(
                     event = detailEvent,
                     now = now,
                     onTogglePin = { viewModel.togglePin(detailEvent.id) },
+                    onEdit = { startEditEvent(detailEvent.id) },
+                )
+
+                searchOpen -> SearchScreen(
+                    entries = countdownList(events, today, settings.sortOrder),
+                    today = today,
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    scope = searchScope,
+                    onScopeChange = { searchScopeName = it.name },
+                    onBack = { searchOpen = false },
+                    onOpen = {
+                        searchOpen = false
+                        detailId = it
+                    },
+                    onLongPress = { actionsForId = it },
                 )
 
                 screen == AppScreen.HOME -> HomeScreen(
                     entries = countdownList(events, today, settings.sortOrder),
                     today = today,
                     onAdd = { startNewEvent(today) },
-                    query = searchQuery,
-                    onQueryChange = { searchQuery = it },
-                    scope = searchScope,
-                    onScopeChange = { searchScopeName = it.name },
+                    onSearch = { searchOpen = true },
+                    onOpenCalendar = {
+                        calendarEpochDay = today.toEpochDay()
+                        viewModel.goToToday()
+                        screenName = AppScreen.CALENDAR.name
+                    },
                     sortOrder = settings.sortOrder,
                     onSortChange = viewModel::chooseSortOrder,
                     onOpen = { detailId = it },
@@ -324,22 +366,20 @@ fun TickCountApp(
                     today = today,
                     selectedDate = calendarDate,
                     eventsByDate = byDate,
-                    query = calendarQuery,
-                    onQueryChange = { calendarQuery = it },
-                    scope = calendarScope,
-                    onScopeChange = { calendarScopeName = it.name },
                     sortOrder = settings.sortOrder,
-                    onSortChange = viewModel::chooseSortOrder,
                     onSelectDate = { calendarEpochDay = it.toEpochDay() },
                     onStepMonth = viewModel::stepMonth,
                     onMonthClick = { monthPickerOpen = true },
                     onToday = viewModel::goToToday,
+                    onAddDate = { startNewEvent(it) },
+                    onSearch = { searchOpen = true },
                     onOpenEvent = { detailId = it },
                     onLongPressEvent = { actionsForId = it },
                 )
 
                 screen == AppScreen.SETTINGS -> SettingsScreen(
-                    language = settings.language,
+                    settings = settings,
+                    eventCount = events.size,
                     onOpen = { screenName = it.name },
                     // A dialog rather than a row of its own: it is one choice, and
                     // rebuilding the activity would take a second screen with it.
@@ -383,6 +423,9 @@ fun TickCountApp(
                     onRead = viewModel::readBackup,
                     onApply = viewModel::applyBackup,
                     onExportIcs = viewModel::exportIcs,
+                    eventCount = events.size,
+                    tagCount = tagCount,
+                    yearlyCount = yearlyCount,
                 )
 
                 screen == AppScreen.CHANGELOG -> ChangelogScreen()

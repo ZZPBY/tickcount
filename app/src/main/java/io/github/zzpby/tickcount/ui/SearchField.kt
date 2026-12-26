@@ -31,7 +31,6 @@ import io.github.zzpby.tickcount.R
 import io.github.zzpby.tickcount.domain.SearchScope
 import io.github.zzpby.tickcount.ui.components.SearchIcon
 import io.github.zzpby.tickcount.ui.components.ChevronIcon
-import io.github.zzpby.tickcount.ui.components.ChevronIcon
 
 /** The name each scope is shown under. */
 private val SearchScope.labelRes: Int
@@ -42,7 +41,7 @@ private val SearchScope.labelRes: Int
     }
 
 /**
- * The search box, shared by the home screen and the calendar's day list.
+ * The search box of the full-screen search overlay.
  *
  * What it looks at is chosen by the small control inside it — a name, a date and a
  * time are three different things to be looking for, and a box that guessed would be
@@ -59,7 +58,7 @@ fun SearchField(
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
-        placeholder = { Text(stringResource(R.string.search_hint)) },
+        placeholder = { Text(stringResource(R.string.search_placeholder)) },
         singleLine = true,
         shape = androidx.compose.foundation.shape.CircleShape,
         leadingIcon = {

@@ -1,23 +1,34 @@
 package io.github.zzpby.tickcount.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,255 +41,322 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.zzpby.tickcount.R
 import io.github.zzpby.tickcount.domain.CountdownListEntry
-import io.github.zzpby.tickcount.domain.SearchScope
 import io.github.zzpby.tickcount.domain.SortOrder
-import io.github.zzpby.tickcount.domain.matchesQuery
-import io.github.zzpby.tickcount.domain.searchText
+import io.github.zzpby.tickcount.domain.daysFromToday
+import io.github.zzpby.tickcount.ui.components.ArrowUpRightIcon
+import io.github.zzpby.tickcount.ui.components.CalendarIcon
+import io.github.zzpby.tickcount.ui.components.CountdownEmptyIllustration
+import io.github.zzpby.tickcount.ui.components.LockIcon
+import io.github.zzpby.tickcount.ui.components.PinIcon
 import io.github.zzpby.tickcount.ui.components.PlusIcon
+import io.github.zzpby.tickcount.ui.components.RoundIconButton
+import io.github.zzpby.tickcount.ui.components.ScreenHeader
+import io.github.zzpby.tickcount.ui.components.SearchIcon
 import io.github.zzpby.tickcount.ui.components.rememberDateFormatter
 import io.github.zzpby.tickcount.ui.theme.Gutter
+import io.github.zzpby.tickcount.ui.theme.HeroNumberTextStyle
+import io.github.zzpby.tickcount.ui.theme.HeroShape
+import io.github.zzpby.tickcount.ui.theme.PillShape
 import io.github.zzpby.tickcount.ui.theme.hairline
+import io.github.zzpby.tickcount.ui.theme.heroColors
 import io.github.zzpby.tickcount.ui.theme.tintWash
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
+import kotlin.math.abs
 
 /**
- * Every countdown in one list, with a title over it and a search box above the list.
+ * Every countdown in one list, with a focus card over it.
  *
- * The title is set at display size rather than in the bar at the top of the window, because it
- * is the name of what the screen is showing and not a navigation label: the bar keeps the
- * buttons, the screen keeps the words. Under it, one line says how many are still ahead, which
- * is the question the list is here to answer at a glance.
+ * The focus card is the first entry of the current order, enlarged: the list below
+ * it starts at the second entry so the same countdown is never shown twice. When a
+ * filter is active the card steps aside and the list shows every match, because the
+ * question the reader has asked is no longer "what is next" but "what matches".
  */
 @Composable
 fun HomeScreen(
     entries: List<CountdownListEntry>,
     today: LocalDate,
-    /** Adds one on [today]. It sits beside the title rather than in a bar of its own. */
     onAdd: () -> Unit,
-    query: String,
-    onQueryChange: (String) -> Unit,
-    scope: SearchScope,
-    onScopeChange: (SearchScope) -> Unit,
+    onSearch: () -> Unit,
+    onOpenCalendar: () -> Unit,
     sortOrder: SortOrder,
     onSortChange: (SortOrder) -> Unit,
     onOpen: (String) -> Unit,
     onLongPress: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (entries.isEmpty()) {
+        HomeEmpty(today, onAdd, onOpenCalendar, modifier)
+        return
+    }
+
     val dateFormatter = rememberDateFormatter(R.string.date_format_short)
     val timeFormatter = rememberDateFormatter(R.string.time_format)
-    val allDay = stringResource(R.string.field_all_day)
 
-    // Two filters rather than one, because they answer different questions: the tag narrows
-    // *what* is listed and the week narrows *when*. Kept in the screen rather than in the
-    // settings: they are a way of reading the list right now, not a preference.
     var withinWeek by rememberSaveable { mutableStateOf(false) }
     var tagFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    var reminderDismissed by rememberSaveable(today.toEpochDay()) { mutableStateOf(false) }
+
     val allTags = remember(entries) {
         entries.flatMap { it.event.tags }.distinct().sorted()
     }
-
-    fun dateText(entry: CountdownListEntry) = entry.event.date.format(dateFormatter)
-
-    fun timeText(entry: CountdownListEntry) = entry.event.time?.format(timeFormatter) ?: allDay
-
+    val filtersActive = withinWeek || tagFilter != null
     val visible = entries
         .filter { tagFilter == null || tagFilter in it.event.tags }
         .filter {
             !withinWeek ||
-                (!it.isPast && ChronoUnit.DAYS.between(today, it.event.date) in 0..7)
+                (!it.isPast && daysFromToday(it.event.date, today) in 0..7)
         }
-        .filter { entry ->
-            matchesQuery(
-                haystack = searchText(entry.event, scope, dateText(entry), timeText(entry)),
-                query = query,
+
+    // The focus card is the first entry of the list, so the list starts at the second
+    // one while the card is showing. A filter takes the card away and lets every match
+    // have a row.
+    val focus = if (filtersActive) null else visible.firstOrNull()
+    val rest = if (focus != null) visible.drop(1) else visible
+    val pastStart = rest.indexOfFirst { it.isPast && !it.event.pinned }
+
+    val upcoming = entries.count { !it.isPast }
+    val past = entries.count { it.isPast }
+    val upcomingText = if (upcoming > 0) {
+        pluralStringResource(R.plurals.home_summary, upcoming, upcoming)
+    } else {
+        null
+    }
+    val pastText = if (past > 0) {
+        pluralStringResource(R.plurals.home_past_count, past, past)
+    } else {
+        null
+    }
+    val summary = when {
+        upcomingText != null && pastText != null -> upcomingText + " · " + pastText
+        upcomingText != null -> upcomingText
+        else -> pluralStringResource(R.plurals.home_summary_past, entries.size, entries.size)
+    }
+
+    val todays = entries.filter { !it.isPast && it.event.date == today }
+    val tomorrow = entries.filter { !it.isPast && it.event.date == today.plusDays(1) }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 24.dp),
+    ) {
+        item(key = "home-header") {
+            ScreenHeader(
+                overline = dateOverline(today),
+                title = stringResource(R.string.app_name),
+                summary = summary,
+                actions = {
+                    RoundIconButton(
+                        onClick = onSearch,
+                        contentDescription = stringResource(R.string.search_hint),
+                    ) {
+                        SearchIcon(
+                            size = 19.dp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    RoundIconButton(
+                        onClick = onAdd,
+                        contentDescription = stringResource(R.string.action_add),
+                        filled = true,
+                    ) {
+                        PlusIcon(
+                            size = 20.dp,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                        )
+                    }
+                },
             )
         }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        HomeHeader(entries, today, onAdd)
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Gutter),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SearchField(
-                query = query,
-                onQueryChange = onQueryChange,
-                scope = scope,
-                onScopeChange = onScopeChange,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(8.dp))
-            SortButton(current = sortOrder, onPick = onSortChange)
-        }
-
-        Spacer(Modifier.height(10.dp))
-
-        FilterRow(
-            withinWeek = withinWeek,
-            onWithinWeek = { withinWeek = it },
-            tags = allTags,
-            tagFilter = tagFilter,
-            onTag = { tagFilter = if (tagFilter == it) null else it },
-        )
-
-        // A reminder that needs no permission and no service: it is here when the app is
-        // open, and it resets itself the next day because it is keyed to the date.
-        val todays = entries.filter { !it.isPast && it.event.date == today }
-        val tomorrow = entries.filter { !it.isPast && it.event.date == today.plusDays(1) }
-        var reminderDismissed by rememberSaveable(today.toEpochDay()) { mutableStateOf(false) }
-        if (!reminderDismissed && (todays.isNotEmpty() || tomorrow.isNotEmpty())) {
-            val due = if (todays.isNotEmpty()) todays else tomorrow
-            val names = due.map { it.event.title }
-            val shown = if (names.size <= 2) {
-                names.joinToString(SEPARATOR)
-            } else {
-                pluralStringResource(
-                    R.plurals.reminder_more,
-                    names.size - 1,
-                    names.first(),
-                    names.size - 1,
+        focus?.let { entry ->
+            item(key = "home-focus-${entry.event.id}") {
+                FocusCountdownCard(
+                    entry = entry,
+                    today = today,
+                    onClick = { onOpen(entry.event.id) },
+                    onLongClick = { onLongPress(entry.event.id) },
+                    modifier = Modifier.padding(horizontal = Gutter),
                 )
             }
-            ReminderBanner(
-                text = stringResource(
-                    if (todays.isNotEmpty()) R.string.reminder_today else R.string.reminder_tomorrow,
-                    shown,
-                ),
-                onDismiss = { reminderDismissed = true },
+        }
+
+        item(key = "home-section") {
+            SectionHead(
+                count = rest.count { !it.isPast },
+                sortOrder = sortOrder,
+                onSortChange = onSortChange,
             )
         }
 
-        when {
-            entries.isEmpty() -> CentredNotice(stringResource(R.string.home_empty))
-
-            // An empty list after a search is a different thing from an empty list
-            // altogether, and saying so is the difference between "nothing here" and
-            // "nothing found".
-            visible.isEmpty() && (query.isNotBlank() || withinWeek || tagFilter != null) ->
-                CentredNotice(stringResource(R.string.home_nothing_filtered))
-
-            visible.isEmpty() -> CentredNotice(
-                stringResource(R.string.home_no_matches, query.trim())
+        item(key = "home-chips") {
+            FilterRow(
+                withinWeek = withinWeek,
+                onWithinWeek = { withinWeek = it },
+                allTags = allTags,
+                tagFilter = tagFilter,
+                onTag = { tagFilter = if (tagFilter == it) null else it },
+                onAll = {
+                    withinWeek = false
+                    tagFilter = null
+                },
             )
+        }
 
-            else -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = Gutter, vertical = 4.dp),
-            ) {
-                items(visible, key = { it.event.id }) { entry ->
-                    if (entry.opensPastSection) {
-                        PastSectionHeading()
-                    }
-                    EventCard(
-                        entry = entry,
-                        today = today,
-                        detailText = cardDetail(entry, dateText(entry), timeFormatter),
-                        onClick = { onOpen(entry.event.id) },
-                        onLongClick = { onLongPress(entry.event.id) },
+        if (!reminderDismissed && (todays.isNotEmpty() || tomorrow.isNotEmpty())) {
+            item(key = "home-reminder") {
+                val due = if (todays.isNotEmpty()) todays else tomorrow
+                val names = due.map { it.event.title }
+                val shown = when (names.size) {
+                    0 -> ""
+                    1 -> names.first()
+                    2 -> stringResource(R.string.reminder_two, names[0], names[1])
+                    else -> pluralStringResource(
+                        R.plurals.reminder_more,
+                        names.size - 1,
+                        names.first(),
+                        names.size - 1,
+                    )
+                }
+                ReminderBanner(
+                    text = stringResource(
+                        if (todays.isNotEmpty()) R.string.reminder_today else R.string.reminder_tomorrow,
+                        shown,
+                    ),
+                    onDismiss = { reminderDismissed = true },
+                )
+            }
+        }
+
+        if (filtersActive && rest.isEmpty()) {
+            item(key = "home-no-filter-match") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Gutter, vertical = 44.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.home_nothing_filtered),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
         }
-    }
-}
 
-/**
- * The screen's own title, and the one line that summarises the list under it.
- *
- * Both are left out when there is nothing to count yet: "0 countdowns coming up" over an
- * empty screen says less than the empty screen's own message, which also says what to do.
- */
-@Composable
-private fun HomeHeader(
-    entries: List<CountdownListEntry>,
-    today: LocalDate,
-    onAdd: () -> Unit,
-) {
-    val upcoming = entries.count { !it.isPast }
-    // How many of those land in the current year, which is the time horizon most people
-    // plan a birthday or a deadline against.
-    val thisYear = entries.count { !it.isPast && it.event.date.year == today.year }
-    val summary = when {
-        entries.isEmpty() -> null
-        upcoming > 0 -> pluralStringResource(R.plurals.home_summary, upcoming, upcoming)
-        else -> pluralStringResource(R.plurals.home_summary_past, entries.size, entries.size)
-    }
-    val yearPart = if (thisYear > 0) {
-        pluralStringResource(R.plurals.home_this_year, thisYear, thisYear)
-    } else {
-        null
-    }
-    val line = listOfNotNull(summary, yearPart).joinToString(" · ")
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = Gutter, end = Gutter, top = 4.dp, bottom = 16.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            if (line.isNotEmpty()) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = line,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        itemsIndexed(rest, key = { _, entry -> entry.event.id }) { index, entry ->
+            Column {
+                if (index == pastStart) {
+                    PastSectionHeading()
+                }
+                EventCard(
+                    entry = entry,
+                    today = today,
+                    detailText = homeCardDetail(entry, dateFormatter, timeFormatter),
+                    onClick = { onOpen(entry.event.id) },
+                    onLongClick = { onLongPress(entry.event.id) },
+                    modifier = Modifier.padding(horizontal = Gutter),
                 )
             }
         }
-        // The title bar that used to hold this button was an empty strip above the list.
-        // It belongs beside the title it adds to.
-        IconButton(onClick = onAdd) { PlusIcon() }
     }
 }
 
-/**
- * The two quick filters, above the list and under the search box.
- *
- * Nothing is shown when there is nothing to filter by: a row holding only "All" would be a
- * control that cannot change anything, and on an empty list it would be the loudest thing on
- * the screen.
- */
+@Composable
+private fun homeCardDetail(
+    entry: CountdownListEntry,
+    dateFormatter: java.time.format.DateTimeFormatter,
+    timeFormatter: java.time.format.DateTimeFormatter,
+): String {
+    val event = entry.event
+    val dateText = event.date.format(dateFormatter)
+    val time = event.time
+    val base = if (time == null) {
+        dateText
+    } else {
+        stringResource(R.string.text_with_time, dateText, time.format(timeFormatter))
+    }
+    return withLunar(event, base)
+}
+
+@Composable
+private fun SectionHead(
+    count: Int,
+    sortOrder: SortOrder,
+    onSortChange: (SortOrder) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Gutter)
+            .padding(bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.widget_upcoming_header),
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (count > 0) {
+            Spacer(Modifier.width(7.dp))
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        SortButton(current = sortOrder, onPick = onSortChange)
+    }
+}
+
 @Composable
 private fun FilterRow(
     withinWeek: Boolean,
     onWithinWeek: (Boolean) -> Unit,
-    tags: List<String>,
+    allTags: List<String>,
     tagFilter: String?,
     onTag: (String) -> Unit,
+    onAll: () -> Unit,
 ) {
-    if (tags.isEmpty()) return
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = Gutter, vertical = 8.dp),
+            .padding(horizontal = Gutter)
+            .padding(bottom = 13.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        FilterPill(
+        FilterChip(
+            label = stringResource(R.string.filter_all),
+            selected = !withinWeek && tagFilter == null,
+            onClick = onAll,
+        )
+        FilterChip(
             label = stringResource(R.string.filter_next_7),
             selected = withinWeek,
             onClick = { onWithinWeek(!withinWeek) },
         )
-        tags.forEach { tag ->
-            FilterPill(
+        allTags.forEach { tag ->
+            FilterChip(
                 label = tag,
                 selected = tagFilter == tag,
                 onClick = { onTag(tag) },
@@ -287,74 +365,339 @@ private fun FilterRow(
     }
 }
 
-/** One pill of [FilterRow]: outlined when off, tinted when on. */
 @Composable
-private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
-    val shape = MaterialTheme.shapes.extraLarge
+private fun FilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = PillShape
     Text(
         text = label,
-        style = MaterialTheme.typography.labelLarge,
-        color = if (selected) {
-            MaterialTheme.colorScheme.onSecondaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+        color = if (selected) scheme.onPrimary else scheme.onSurfaceVariant,
         maxLines = 1,
         modifier = Modifier
             .clip(shape)
-            .background(
-                if (selected) {
-                    MaterialTheme.colorScheme.secondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
-                }
-            )
-            .hairline(shape)
+            .background(if (selected) scheme.primary else scheme.surfaceContainerHigh)
+            .then(if (selected) Modifier else Modifier.hairline(shape))
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 7.dp),
     )
 }
 
 /**
- * The heading over the countdowns whose day has gone by.
- *
- * They are still listed — being able to look back is half of what a countdown is for —
- * but they are no longer mixed in with what is coming, which is what the list is read for.
+ * The focus card: the paper's hero. The theme's accent makes the one large surface;
+ * the countdown's own colour is not used here because this card is about the theme
+ * rather than one event's identity.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PastSectionHeading(modifier: Modifier = Modifier) {
-    Text(
-        text = stringResource(R.string.home_past_section),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(start = 4.dp, top = 16.dp, bottom = 4.dp),
-    )
-}
-
-/**
- * What a card says under the name: the date, and the time when the countdown names one.
- *
- * The home list is where a countdown is read without opening it, so leaving the time out made
- * one set to 09:30 look exactly like an all-day one. The calendar's own list still shows the
- * time alone, because every card there shares the date in the grid above it.
- */
-@Composable
-private fun cardDetail(
+private fun FocusCountdownCard(
     entry: CountdownListEntry,
-    dateText: String,
-    timeFormatter: DateTimeFormatter,
-): String {
-    val time = entry.event.time
+    today: LocalDate,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val event = entry.event
+    val hero = heroColors()
+    val days = daysFromToday(event.date, today)
+    val dateFormatter = rememberDateFormatter(R.string.date_format_full)
+    val timeFormatter = rememberDateFormatter(R.string.time_format)
+    val time = event.time
+    val dateText = event.date.format(dateFormatter)
     val base = if (time == null) {
         dateText
     } else {
         stringResource(R.string.text_with_time, dateText, time.format(timeFormatter))
     }
-    return withLunar(entry.event, base)
+    val detailText = withLunar(event, base)
+
+    val phaseLabel = when {
+        event.date == today -> stringResource(R.string.widget_today)
+        entry.isPast -> stringResource(R.string.label_countdown_ago)
+        else -> stringResource(R.string.widget_upcoming_header)
+    }
+    val kicker = if (event.pinned) {
+        stringResource(R.string.label_pinned) + " · " + phaseLabel
+    } else {
+        phaseLabel
+    }
+
+    val brush = remember(hero.top, hero.bottom) {
+        Brush.linearGradient(listOf(hero.top, hero.bottom))
+    }
+
+    val word = when (days) {
+        0L -> stringResource(R.string.widget_today)
+        1L -> stringResource(R.string.widget_tomorrow)
+        -1L -> stringResource(R.string.list_yesterday)
+        else -> null
+    }
+    val digits = abs(days)
+    val numberStyle = when {
+        digits >= 10000L -> HeroNumberTextStyle.copy(fontSize = 40.sp, lineHeight = 38.sp)
+        digits >= 1000L -> HeroNumberTextStyle.copy(fontSize = 48.sp, lineHeight = 46.sp)
+        digits >= 100L -> HeroNumberTextStyle.copy(fontSize = 60.sp, lineHeight = 56.sp)
+        else -> HeroNumberTextStyle
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(HeroShape)
+            .background(brush)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+    ) {
+        // Two faint orbits in the top-right are the only decoration drawn on the hero.
+        Canvas(Modifier.matchParentSize()) {
+            val stroke = 1.dp.toPx()
+            val center = Offset(size.width * 0.97f, size.height * 0.02f)
+            drawCircle(
+                color = hero.content.copy(alpha = 0.08f),
+                radius = size.width * 0.42f,
+                center = center,
+                style = Stroke(stroke),
+            )
+            drawCircle(
+                color = hero.content.copy(alpha = 0.06f),
+                radius = size.width * 0.32f,
+                center = center,
+                style = Stroke(
+                    width = stroke,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 8f)),
+                ),
+            )
+        }
+
+        Column(
+            modifier = Modifier.padding(start = 20.dp, end = 18.dp, top = 18.dp, bottom = 18.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (event.pinned) {
+                        PinIcon(size = 14.dp, color = hero.soft)
+                    }
+                    Text(
+                        text = kicker,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            letterSpacing = 0.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = hero.soft,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(hero.content.copy(alpha = 0.06f))
+                        .border(1.dp, hero.outline, CircleShape)
+                        .clearAndSetSemantics { },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ArrowUpRightIcon(size = 16.dp, color = hero.content)
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = event.title,
+                style = MaterialTheme.typography.headlineMedium,
+                color = hero.content,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = detailText,
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                color = hero.soft,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+
+            if (event.tags.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    event.tags.take(3).forEach { tag ->
+                        Text(
+                            text = tag,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = hero.content,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .widthIn(max = 150.dp)
+                                .clip(PillShape)
+                                .background(hero.content.copy(alpha = 0.06f))
+                                .hairline(PillShape, hero.outline)
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            if (word != null) {
+                Text(
+                    text = word,
+                    style = HeroNumberTextStyle.copy(fontSize = 34.sp, lineHeight = 38.sp),
+                    color = hero.content,
+                    maxLines = 1,
+                )
+            } else {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        text = stringResource(
+                            if (entry.isPast) R.string.card_caption_past else R.string.card_caption_future
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = hero.soft,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = digits.toString(),
+                        style = numberStyle,
+                        color = hero.content,
+                        maxLines = 1,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(
+                            if (entry.isPast) R.string.card_unit_past else R.string.card_unit_future
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = hero.soft,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                }
+            }
+        }
+    }
 }
 
-/** What separates two names in the reminder line. */
-private const val SEPARATOR = "、"
+@Composable
+private fun HomeEmpty(
+    today: LocalDate,
+    onAdd: () -> Unit,
+    onOpenCalendar: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+    ) {
+        ScreenHeader(
+            overline = dateOverline(today),
+            title = stringResource(R.string.app_name),
+            summary = stringResource(R.string.home_empty_sub),
+            actions = {},
+        )
+        CountdownEmptyIllustration(modifier = Modifier.padding(horizontal = Gutter))
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.home_empty_title),
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.home_empty),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 32.dp),
+        )
+        Spacer(Modifier.height(20.dp))
+        Button(
+            onClick = onAdd,
+            shape = PillShape,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Gutter)
+                .heightIn(min = 52.dp),
+        ) {
+            PlusIcon(
+                size = 18.dp,
+                color = MaterialTheme.colorScheme.onPrimary,
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.home_empty_cta))
+        }
+        TextButton(
+            onClick = onOpenCalendar,
+            colors = ButtonDefaults.textButtonColors(
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Gutter),
+        ) {
+            CalendarIcon(
+                size = 16.dp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.home_empty_calendar))
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp, bottom = 20.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LockIcon(
+                size = 13.dp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                text = stringResource(R.string.home_empty_trust),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** A centred line of explanation, for a list that has nothing to show. */
+@Composable
+fun CentredNotice(text: String, modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 32.dp),
+        )
+    }
+}
 
 /**
  * The line at the top of the list saying that something is due today or tomorrow.
@@ -369,7 +712,8 @@ private fun ReminderBanner(text: String, onDismiss: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = Gutter)
-            .clip(MaterialTheme.shapes.extraLarge)
+            .padding(bottom = 6.dp)
+            .clip(HeroShape)
             .background(tintWash())
             .padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -386,15 +730,15 @@ private fun ReminderBanner(text: String, onDismiss: () -> Unit) {
     }
 }
 
-/** A centred line of explanation, for a list that has nothing to show. */
 @Composable
-fun CentredNotice(text: String, modifier: Modifier = Modifier) {    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 32.dp),
-        )
-    }
+private fun PastSectionHeading() {
+    Text(
+        text = stringResource(R.string.home_past_section),
+        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.4.sp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Gutter)
+            .padding(top = 14.dp, bottom = 8.dp),
+    )
 }

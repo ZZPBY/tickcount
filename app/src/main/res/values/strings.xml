@@ -41,8 +41,6 @@
     <string name="countdown_line_format">%1$sy %2$smo %3$sd %4$sh %5$sm %6$ss</string>
 
     <!-- Editor dialog -->
-    <string name="dialog_new_title">New countdown</string>
-    <string name="dialog_edit_title">Edit countdown</string>
     <string name="dialog_pick_month_title">Jump to</string>
     <string name="field_name">Name</string>
     <string name="field_name_hint">Birthday, exam, trip…</string>
@@ -58,7 +56,6 @@
     <string name="field_exact_minute">Exact minute</string>
     <string name="field_repeats">Repeats every year</string>
     <string name="field_repeats_hint">For birthdays and anniversaries, which come back each year.</string>
-    <string name="detail_repeats_suffix">" · every year"</string>
     <string name="field_color">Own colour</string>
     <string name="field_lunar">Lunar date</string>
     <string name="lunar_unset">Not set</string>
@@ -94,7 +91,6 @@
     </plurals>
     <string name="action_add">Add</string>
     <string name="label_pinned">PINNED</string>
-    <string name="dialog_clear_hint">Clearing the name removes this countdown.</string>
 
     <!--
       Asked before a countdown is deleted from a button. Emptying the name field
@@ -108,7 +104,6 @@
       Date patterns for java.time.DateTimeFormatter. Keeping the pattern in a
       resource means a new language only needs a translation, not a code change.
     -->
-    <string name="month_year_format">MMMM yyyy</string>
     <string name="date_format_full">EEEE, MMMM d, yyyy</string>
     <string name="date_format_short">MMM d, yyyy</string>
     <!-- A line of text followed by a time: a card's date, or a widget's day word -->
@@ -121,17 +116,12 @@
     <string name="tab_settings">Settings</string>
     <string name="settings_language">Language</string>
     <!-- The three headings of the settings list -->
-    <string name="settings_group_more">More</string>
-    <string name="settings_group_general">General</string>
     <string name="settings_group_about">About</string>
     <string name="settings_changelog">Changelog</string>
     <string name="settings_data">Backup &amp; data</string>
     <string name="data_export">Export a backup</string>
-    <string name="data_export_body">Write every countdown, and the appearance, sorting and language settings, to a file you choose.</string>
     <string name="data_import">Import a backup</string>
-    <string name="data_import_body">Read a backup file back in. Whatever it holds is added, or put in place of what is here.</string>
     <string name="data_export_ics">Export as a calendar file</string>
-    <string name="data_export_ics_body">Write the countdowns as an .ics file, so they can be read into the calendar the phone already has. The settings of this app are not part of it.</string>
     <string name="data_ics_exported">The calendar file was written.</string>
     <string name="data_encrypt">Encrypt with a password</string>
     <string name="data_password">Password</string>
@@ -182,9 +172,6 @@
     <string name="theme_custom">Custom</string>
     <string name="appearance_presets">Theme colour</string>
     <string name="settings_notifications">Notifications and reminders</string>
-    <string name="notify_switch">Reminders</string>
-    <string name="notify_on">On</string>
-    <string name="notify_off">Off</string>
     <string name="notify_off_summary">Reminders are off</string>
     <string name="notify_grant">Allow permission</string>
     <string name="notify_time">Reminder time</string>
@@ -224,18 +211,16 @@
     <!-- The permission is there, but the app's notifications are off in the system settings -->
     <string name="notify_blocked">Blocked</string>
     <string name="notify_open_settings">Open notification settings</string>
-    <string name="notify_pending">Scheduled</string>
     <string name="notify_next">Next reminder</string>
     <string name="notify_none">None yet</string>
     <string name="notify_refresh">Refresh</string>
-    <string name="notify_test">Send a test</string>
+    <string name="notify_test">Send test notification</string>
     <string name="notify_test_body">A test notification. If this arrives, the permission and the channel are both fine.</string>
     <string name="notify_footnote">Reminders use an inexact alarm that is allowed to wait for the device to wake. If one arrives late, check battery optimisation, auto-start and background limits — they differ from maker to maker.</string>
     <string name="notify_channel">Countdown reminders</string>
     <string name="notify_channel_description">The reminder on a countdown day</string>
     <string name="notify_today">That is today</string>
     <string name="notify_later">That is this day (%1$s)</string>
-    <string name="appearance_custom_hue">Pick a hue</string>
     <string name="appearance_custom_hint">The whole app repaints as you drag, so this screen is the preview.</string>
     <string name="appearance_surfaces">Surface levels</string>
     <string name="appearance_background">Page background</string>
@@ -247,14 +232,14 @@
     <string name="appearance_widget_light">Light</string>
     <string name="appearance_widget_dark">Dark</string>
     <string name="appearance_widget_system">Follow the system</string>
-    <string name="appearance_widget_text_size">Text size</string>
+    <string name="appearance_widget_text_size">List text size</string>
     <string name="appearance_widget_text_small">Small</string>
     <string name="appearance_widget_text_standard">Standard</string>
     <string name="appearance_widget_text_large">Large</string>
     <string name="appearance_widget_note">The single widgets fill their cell with the largest text that fits; the size above applies to the list.</string>
     <string name="appearance_widget_manual_switch">Manual switching</string>
     <string name="appearance_widget_manual_switch_note">Shows the ⇄ on manual widgets. Turned off, the corner disappears and tapping the widget only opens the countdown it shows.</string>
-    <string name="home_empty">Nothing to count down to yet.\nTap + in the top right to add one.</string>
+    <string name="home_empty">Add your first countdown. It stays on the home screen, and as the day gets closer the number gets smaller.</string>
     <string name="home_no_matches">Nothing matches “%1$s”.</string>
     <string name="home_nothing_filtered">Nothing matches this filter.</string>
     <string name="home_past_section">Past</string>
@@ -266,7 +251,7 @@
     </plurals>
     <string name="reminder_dismiss">Dismiss</string>
     <string name="guide_title">Three things worth knowing</string>
-    <string name="guide_body">Tap + at the top right to add a countdown.\n\nSearch sits above the list, and the pills under it narrow the list to the next 7 days or to one tag.\n\nOpen the drawer to see the rest.</string>
+    <string name="guide_body">Tap + at the top right to add a countdown.\n\nThe next one up sits in the big card at the top. Tap the magnifier to search, or use the pills to see the next 7 days or one tag.\n\nHome, Calendar and Settings are the three tabs at the bottom.</string>
     <string name="guide_ok">Got it</string>
     <string name="filter_next_7">Next 7 days</string>
     <!-- The line under the home screen's title: how many countdowns are still ahead. -->
@@ -278,11 +263,6 @@
         <item quantity="one">Every countdown has passed</item>
         <item quantity="other">All %1$d countdowns have passed</item>
     </plurals>
-    <!-- Appended to home_summary: how many of those fall in the current year. -->
-    <plurals name="home_this_year">
-        <item quantity="one">%1$d this year</item>
-        <item quantity="other">%1$d this year</item>
-    </plurals>
     <!--
       The three parts of a card's day count, stacked as caption / number / unit. English puts
       the phrase together differently from Chinese, so both halves are resources: “DAYS 8
@@ -293,7 +273,7 @@
     <string name="card_unit_future">LEFT</string>
     <string name="card_unit_past">AGO</string>
     <string name="calendar_pick_a_day">Tap a day to see what it holds.</string>
-    <string name="calendar_day_empty">Nothing on this day yet.\nTap + in the top right to add one.</string>
+    <string name="calendar_day_empty">Nothing on this day yet.\nTap Add by the date to create one.</string>
     <string name="intro_github_title">GitHub project</string>
     <string name="intro_copied">Copied to the clipboard</string>
     <string name="intro_go">Open</string>
@@ -379,4 +359,135 @@
     <string name="widget_preview_days_third">21 days left</string>
     <string name="widget_preview_date">October 16, 2026</string>
     <string name="widget_preview_clock" translatable="false">3:48:23</string>
+
+    <!-- 2026.12 paper redesign -->
+    <string name="settings_overline">Settings</string>
+    <string name="countdown_word">Countdown</string>
+    <string name="detail_title">Details</string>
+    <string name="action_more">More</string>
+    <string name="date_format_day">EEE, MMM d</string>
+    <string name="filter_all">All</string>
+    <string name="sort_short_nearest">Nearest</string>
+    <string name="sort_short_farthest">Farthest</string>
+    <string name="sort_short_added">Newest</string>
+    <string name="home_empty_title">Keep the days that matter here.</string>
+    <string name="home_empty_cta">Add your first countdown</string>
+    <string name="home_empty_calendar">Or pick a day from the calendar</string>
+    <string name="home_empty_trust">Offline · No permissions · No ads</string>
+    <string name="home_empty_sub">Start counting today.</string>
+    <string name="empty_art_tag_one">Worth the wait</string>
+    <string name="empty_art_tag_two">One day at a time</string>
+    <string name="sample_days_left">5 days left</string>
+
+    <string name="detail_unit_year">yr</string>
+    <string name="detail_unit_month">mo</string>
+    <string name="detail_unit_day">day</string>
+    <string name="detail_unit_hour">hr</string>
+    <string name="detail_unit_minute">min</string>
+    <string name="detail_unit_second">sec</string>
+    <string name="detail_repeats_label">Repeats</string>
+    <string name="detail_repeats_yes">Every year</string>
+    <string name="detail_repeats_no">Does not repeat</string>
+
+    <string name="editor_new">New</string>
+    <string name="editor_edit">Edit</string>
+    <string name="editor_subtitle">Give it a name, then pick a day.</string>
+    <string name="editor_preview">Live preview</string>
+    <string name="editor_section_marks">Marks</string>
+    <string name="editor_more_options">More options</string>
+    <string name="editor_untitled">Untitled</string>
+    <string name="field_color_label">Colour</string>
+    <string name="field_color_default">Theme colour</string>
+    <string name="action_add_n">Add %1$d</string>
+
+    <string name="settings_group_common">Common</string>
+    <string name="settings_group_data">Data</string>
+    <string name="settings_theme_current">Current theme</string>
+    <plurals name="settings_widget_count">
+        <item quantity="one">%1$d style</item>
+        <item quantity="other">%1$d styles</item>
+    </plurals>
+    <plurals name="settings_data_count">
+        <item quantity="one">%1$d countdown</item>
+        <item quantity="other">%1$d countdowns</item>
+    </plurals>
+    <plurals name="home_past_count">
+        <item quantity="one">%1$d past</item>
+        <item quantity="other">%1$d past</item>
+    </plurals>
+
+    <string name="appearance_subtitle">Pick a paper of your own.</string>
+    <string name="appearance_live_preview">Live preview</string>
+
+    <string name="notify_subtitle">Let the important day be remembered on time.</string>
+    <string name="notify_scheduled">Scheduled</string>
+    <string name="notify_not_scheduled">Not scheduled</string>
+
+    <string name="data_subtitle">Everything stays on this device.</string>
+    <string name="data_local_title">On this device</string>
+    <plurals name="data_local_count">
+        <item quantity="one">%1$d countdown</item>
+        <item quantity="other">%1$d countdowns</item>
+    </plurals>
+    <plurals name="data_local_tags">
+        <item quantity="one">%1$d tag</item>
+        <item quantity="other">%1$d tags</item>
+    </plurals>
+    <plurals name="data_local_yearly">
+        <item quantity="one">%1$d yearly</item>
+        <item quantity="other">%1$d yearly</item>
+    </plurals>
+    <string name="data_section_backup">Backup &amp; restore</string>
+    <string name="data_section_privacy">Privacy</string>
+    <string name="data_summary_export">JSON file · optional password · you choose where</string>
+    <string name="data_summary_import">Read a file back · merge or replace</string>
+    <string name="data_summary_ics">.ics · into your calendar app</string>
+    <string name="data_privacy_title">Offline, zero permissions</string>
+    <string name="data_privacy_body">No network, no account, no tracking. Data stays on this device; backups go wherever you choose.</string>
+    <string name="widgets_preview_single">Single · auto / manual</string>
+    <string name="widgets_preview_list">List · up to four rows</string>
+    <string name="widgets_add_title">Add to home screen</string>
+    <string name="widgets_add_hint">Long-press empty space → Widgets → TickCount</string>
+    <string name="reminder_two">%1$s and %2$s</string>
+    <string name="search_placeholder">Search name, date or time</string>
+    <string name="settings_subtitle">Appearance, reminders and data — all here.</string>
+    <string name="month_label_format">MMMM</string>
+    <string name="action_previous_month">Previous month</string>
+    <string name="action_next_month">Next month</string>
+    <string name="brand_wordmark" translatable="false">TICKCOUNT</string>
+    <string name="action_pin">Pin</string>
+    <string name="detail_footnote">Long-press a card on Home to edit, pin or delete it.</string>
+    <string name="editor_section_basic">Basics</string>
+    <string name="field_lunar_hint">Pick a lunar day; leap months are included.</string>
+    <string name="field_batch_summary">Add several at once, a set number of days apart.</string>
+    <string name="color_red">Red</string>
+    <string name="color_gold">Gold</string>
+    <string name="color_green">Green</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_rose">Rose</string>
+    <string name="settings_notify_on">On · daily %1$s</string>
+    <string name="settings_appearance_sub">Theme, paper and custom hue</string>
+    <string name="settings_widgets_sub">Single auto / manual, and list</string>
+    <string name="settings_data_sub">Backup, restore and .ics export</string>
+    <string name="settings_footer">TickCount %1$s · MIT License</string>
+    <string name="theme_white_sub">White paper · Ink</string>
+    <string name="theme_black_sub">Deep night · Warm text</string>
+    <string name="theme_teal_sub">Warm paper · Pine</string>
+    <string name="theme_mist_sub">Warm paper · Mist blue</string>
+    <string name="theme_amber_sub">Warm paper · Amber</string>
+    <string name="theme_rose_sub">Warm paper · Rose</string>
+    <string name="theme_custom_sub">Warm paper · Your hue</string>
+    <string name="appearance_custom_tune">Drag to fine-tune</string>
+    <string name="appearance_background_hint">Paper</string>
+    <string name="appearance_panel_hint">One step deeper</string>
+    <string name="appearance_card_hint">Lightest layer</string>
+    <string name="appearance_theme_sync_note">The theme runs through Home, Calendar, details and Settings. Home-screen widgets are set on their own page.</string>
+    <string name="preview_days_number" translatable="false">12</string>
+    <string name="sample_days_number" translatable="false">5</string>
+    <string name="appearance_custom_title">Custom hue</string>
+    <string name="notify_status_pair">%1$s · %2$s</string>
+    <string name="notify_section_all_day">All-day countdowns</string>
+    <string name="date_format_month_day">MMM d</string>
+    <string name="widget_preview_date_short">Oct 16 · Fri</string>
 </resources>

@@ -103,6 +103,52 @@ val TickCountTypography = Typography().let { base ->
 }
 
 /**
+ * The numbers that answer the question.
+ *
+ * Serif rather than the interface sans: the countdown is the one place where the
+ * number should read like a printed date, not like a form value. The figures are
+ * tabular so a ticking clock never changes width.
+ */
+val HeroNumberTextStyle = TextStyle(
+    fontFamily = FontFamily.Serif,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 84.sp,
+    lineHeight = 78.sp,
+    letterSpacing = (-2.2).sp,
+    fontFeatureSettings = TABULAR_FIGURES,
+)
+
+/** The number in a list or calendar card. */
+val CardNumberTextStyle = TextStyle(
+    fontFamily = FontFamily.Serif,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 40.sp,
+    lineHeight = 39.sp,
+    letterSpacing = (-1).sp,
+    fontFeatureSettings = TABULAR_FIGURES,
+)
+
+/** One cell of the detail screen's six-part clock. */
+val MetricNumberTextStyle = TextStyle(
+    fontFamily = FontFamily.Serif,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 28.sp,
+    lineHeight = 32.sp,
+    letterSpacing = (-0.4).sp,
+    fontFeatureSettings = TABULAR_FIGURES,
+)
+
+/** The compact serif number used in the editor preview and widget previews. */
+val PreviewNumberTextStyle = TextStyle(
+    fontFamily = FontFamily.Serif,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 48.sp,
+    lineHeight = 43.sp,
+    letterSpacing = (-1.2).sp,
+    fontFeatureSettings = TABULAR_FIGURES,
+)
+
+/**
  * The single countdown line, e.g. `----年04月11日 06时30分15秒`.
  *
  * Monospace is deliberate and load-bearing: every slot occupies the same width whether it
