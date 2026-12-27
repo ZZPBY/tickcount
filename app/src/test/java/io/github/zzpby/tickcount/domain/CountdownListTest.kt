@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 
 /**
  * The list ordering and the past/future boundary. The boundary is the part worth
@@ -16,6 +17,7 @@ import java.time.LocalTime
 class CountdownListTest {
 
     private val today = LocalDate.of(2026, 9, 25)
+    private val zone = ZoneId.of("Asia/Shanghai")
 
     private fun event(
         date: LocalDate,
@@ -31,6 +33,9 @@ class CountdownListTest {
         colorHue = colorHue,
         createdAt = addedAt,
     )
+
+    private fun nowAt(time: LocalTime, date: LocalDate = today) =
+        date.atTime(time).atZone(zone)
 
     // ------------------------------------------------------------------ order
 
@@ -97,6 +102,77 @@ class CountdownListTest {
         val entries = countdownList(listOf(event(today, "today")), today)
 
         assertFalse(entries.single().isPast)
+    }
+
+    @Test
+    fun `a timed countdown earlier today is already past`() {
+        val morning = event(today, "morning", time = LocalTime.of(9, 0))
+
+        val entries = countdownList(
+            listOf(morning),
+            today,
+            now = nowAt(LocalTime.of(12, 0)),
+        )
+
+        assertTrue(entries.single().isPast)
+    }
+
+    @Test
+    fun `a timed countdown later today is still ahead`() {
+        val afternoon = event(today, "afternoon", time = LocalTime.of(15, 0))
+
+        val entries = countdownList(
+            listOf(afternoon),
+            today,
+            now = nowAt(LocalTime.of(12, 0)),
+        )
+
+        assertFalse(entries.single().isPast)
+    }
+
+    @Test
+    fun `a timed countdown turns past at its own moment`() {
+        val event = event(today, "dentist", time = LocalTime.of(9, 30))
+
+        val before = countdownList(listOf(event), today, now = nowAt(LocalTime.of(9, 29, 59)))
+        val onTime = countdownList(listOf(event), today, now = nowAt(LocalTime.of(9, 30, 0)))
+        val after = countdownList(listOf(event), today, now = nowAt(LocalTime.of(9, 30, 1)))
+
+        assertFalse(before.single().isPast)
+        assertTrue(onTime.single().isPast)
+        assertTrue(after.single().isPast)
+    }
+
+    @Test
+    fun `an all-day countdown stays ahead for its whole day`() {
+        // Its target is midnight, but the day itself is the unit: it only turns past
+        // once the date has gone by, exactly as before.
+        val allDay = event(today, "all day")
+
+        val entries = countdownList(
+            listOf(allDay),
+            today,
+            now = nowAt(LocalTime.of(23, 59, 59)),
+        )
+
+        assertFalse(entries.single().isPast)
+    }
+
+    @Test
+    fun `today's passed time lands in the past section below what is ahead`() {
+        val events = listOf(
+            event(today, "past today", time = LocalTime.of(9, 0)),
+            event(today.plusDays(1), "tomorrow"),
+            event(today.minusDays(1), "yesterday"),
+        )
+
+        val entries = countdownList(events, today, now = nowAt(LocalTime.of(12, 0)))
+
+        // Today's passed time is the most recent day behind, so it opens the past
+        // section before yesterday's.
+        assertEquals(listOf("tomorrow", "past today", "yesterday"), entries.map { it.event.title })
+        assertEquals(listOf(false, true, false), entries.map { it.opensPastSection })
+        assertEquals(listOf(false, true, true), entries.map { it.isPast })
     }
 
     @Test

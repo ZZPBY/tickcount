@@ -38,6 +38,7 @@ import io.github.zzpby.tickcount.ui.theme.Gutter
 import io.github.zzpby.tickcount.ui.theme.PillShape
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZonedDateTime
 
 /**
  * The month, and underneath it whatever the chosen day holds.
@@ -50,6 +51,7 @@ import java.time.YearMonth
 fun CalendarScreen(
     month: YearMonth,
     today: LocalDate,
+    now: ZonedDateTime,
     selectedDate: LocalDate?,
     eventsByDate: Map<LocalDate, List<CountdownEvent>>,
     sortOrder: SortOrder,
@@ -116,7 +118,12 @@ fun CalendarScreen(
                 )
             }
 
-            val entries = countdownList(eventsByDate[selectedDate].orEmpty(), today, sortOrder)
+            val entries = countdownList(
+                eventsByDate[selectedDate].orEmpty(),
+                today,
+                sortOrder,
+                now,
+            )
             if (entries.isEmpty()) {
                 item(key = "calendar-day-empty") {
                     CalendarNotice(stringResource(R.string.calendar_day_empty))

@@ -177,8 +177,8 @@ android {
         // last two digits — 2026.11.07.1 becomes 26110701 — except that it must never go
         // backwards: 2026.10.24.2 had been built and installed as 26102402 before that release
         // was withdrawn, so its replacement took 26102403 rather than the formula's 26102401.
-        versionCode = 26122601
-        versionName = "2026.12.26.1"
+        versionCode = 26122701
+        versionName = "2026.12.27.1"
     }
 
     signingConfigs {

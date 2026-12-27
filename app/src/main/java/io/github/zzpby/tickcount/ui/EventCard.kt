@@ -157,7 +157,12 @@ private fun DayCount(days: Long, isPast: Boolean, accent: Color) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         when (days) {
-            0L -> CountWord(stringResource(R.string.widget_today), accent)
+            // A timed countdown can be past while its day is still today, so the word
+            // has to dim the way the number does once it has gone by.
+            0L -> CountWord(
+                stringResource(R.string.widget_today),
+                if (isPast) scheme.onSurfaceVariant else accent,
+            )
             1L -> CountWord(stringResource(R.string.widget_tomorrow), accent)
             -1L -> CountWord(stringResource(R.string.list_yesterday), scheme.onSurfaceVariant)
             else -> {

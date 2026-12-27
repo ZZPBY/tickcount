@@ -2,11 +2,12 @@ package io.github.zzpby.tickcount.domain
 
 import io.github.zzpby.tickcount.data.CountdownEvent
 import java.time.LocalDate
+import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 
 /**
- * One row of the countdown list: a saved countdown, whether its day has already gone
- * by, and whether it opens the section of ones that have.
+ * One row of the countdown list: a saved countdown, whether its moment has already
+ * gone by, and whether it opens the section of ones that have.
  */
 data class CountdownListEntry(
     val event: CountdownEvent,
@@ -52,20 +53,28 @@ enum class SortOrder {
  * belongs to the section rather than to whichever row happens to sit above it, so a
  * pinned past countdown does not drag the heading up with it.
  *
- * A countdown counts as past only once its *day* is behind us. Today's own countdown is
- * not past, which matches [CountdownPhase.TODAY] and is why the comparison is against
- * [today] rather than the current instant.
+ * A countdown that names a time counts as past once that moment has arrived, even on
+ * the day itself: waiting for midnight would leave it under the heading for the rest of
+ * the day it has already been through. An all-day countdown still counts as today's
+ * until its day is behind us, which matches [CountdownPhase.TODAY] and keeps the
+ * comparison against [today] for the ones without a time. [now] carries the zone the
+ * moment is judged in.
  */
 fun countdownList(
     events: List<CountdownEvent>,
     today: LocalDate,
     order: SortOrder = SortOrder.DATE_ASC,
+    now: ZonedDateTime = ZonedDateTime.now(),
 ): List<CountdownListEntry> {
     // Yearly countdowns are read as their next occurrence here rather than anywhere the
     // list is drawn, so every row, sort and heading is looking at the same dates.
     val shown = events.resolvedOn(today)
     val pinned = shown.filter { it.pinned }
-    val (past, ahead) = shown.filterNot { it.pinned }.partition { it.date.isBefore(today) }
+    fun isPast(event: CountdownEvent): Boolean =
+        event.date.isBefore(today) ||
+            (event.date == today && event.hasTime && !event.target(now.zone).isAfter(now))
+
+    val (past, ahead) = shown.filterNot { it.pinned }.partition { isPast(it) }
 
     val ordered = pinned.sortedWith(byOrder(order)) +
         ahead.sortedWith(byOrder(order)) +
@@ -75,7 +84,7 @@ fun countdownList(
     return ordered.mapIndexed { index, event ->
         CountdownListEntry(
             event = event,
-            isPast = event.date.isBefore(today),
+            isPast = isPast(event),
             opensPastSection = past.isNotEmpty() && index == pastStart,
         )
     }

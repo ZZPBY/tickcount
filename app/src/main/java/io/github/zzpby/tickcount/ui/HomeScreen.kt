@@ -417,8 +417,8 @@ private fun FocusCountdownCard(
     val detailText = withLunar(event, base)
 
     val phaseLabel = when {
-        event.date == today -> stringResource(R.string.widget_today)
         entry.isPast -> stringResource(R.string.label_countdown_ago)
+        event.date == today -> stringResource(R.string.widget_today)
         else -> stringResource(R.string.widget_upcoming_header)
     }
     val kicker = if (event.pinned) {

@@ -97,6 +97,10 @@ the years that have no 29th. Once that moment has passed, the same arithmetic ru
 backwards, and the label changes from “Time left” to “Time since”; on the target day itself
 it reads “Elapsed today”.
 
+The list follows that moment too: a countdown with a time of day moves under “Past” as soon
+as the time has been reached, even on the day itself, while an all-day countdown stays under
+“Coming up” until its day is over.
+
 Leading fields that have not started counting yet are filled with dashes, so you can see at
 a glance how far off a date is:
 

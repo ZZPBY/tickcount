@@ -331,7 +331,7 @@ fun TickCountApp(
                 )
 
                 searchOpen -> SearchScreen(
-                    entries = countdownList(events, today, settings.sortOrder),
+                    entries = countdownList(events, today, settings.sortOrder, now),
                     today = today,
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
@@ -346,7 +346,7 @@ fun TickCountApp(
                 )
 
                 screen == AppScreen.HOME -> HomeScreen(
-                    entries = countdownList(events, today, settings.sortOrder),
+                    entries = countdownList(events, today, settings.sortOrder, now),
                     today = today,
                     onAdd = { startNewEvent(today) },
                     onSearch = { searchOpen = true },
@@ -364,6 +364,7 @@ fun TickCountApp(
                 screen == AppScreen.CALENDAR -> CalendarScreen(
                     month = visibleMonth,
                     today = today,
+                    now = now,
                     selectedDate = calendarDate,
                     eventsByDate = byDate,
                     sortOrder = settings.sortOrder,
